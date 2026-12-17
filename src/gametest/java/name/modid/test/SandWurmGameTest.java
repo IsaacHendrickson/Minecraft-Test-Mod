@@ -157,8 +157,16 @@ public class SandWurmGameTest {
 		BlockPos faraway = onSand.offset(400, 20, 400);
 		level.setBlockAndUpdate(faraway.below(2), Blocks.STONE.defaultBlockState());
 		level.setBlockAndUpdate(faraway.below(), Blocks.SAND.defaultBlockState());
-		helper.assertTrue(SpawnPlacements.checkSpawnRules(
-				ModEntities.SAND_WURM, level, EntitySpawnReason.NATURAL, faraway, level.getRandom()), "should spawn on open sand");
+		int allowed = 0;
+
+		for (int i = 0; i < 8000; i++) {
+			if (SpawnPlacements.checkSpawnRules(ModEntities.SAND_WURM, level, EntitySpawnReason.NATURAL, faraway, level.getRandom())) {
+				allowed++;
+			}
+		}
+
+		System.out.println("WURM spawn rolls allowed " + allowed + " of 8000");
+		helper.assertTrue(allowed > 40 && allowed < 200, "should spawn on open sand, rarely: " + allowed);
 		helper.setBlock(4, 1, 4, Blocks.STONE);
 		helper.assertTrue(!SpawnPlacements.checkSpawnRules(
 				ModEntities.SAND_WURM, level, EntitySpawnReason.NATURAL, onSand, level.getRandom()), "no spawning on stone");
