@@ -19,7 +19,7 @@ public final class ModItems {
 	public static final Item TEST_ITEM = register("test_item", Item::new, new Item.Properties());
 	public static final Item WURM_SCALE = register("wurm_scale", Item::new, new Item.Properties());
 	public static final Item SAND_WURM_SPAWN_EGG = register("sand_wurm_spawn_egg", SpawnEggItem::new,
-			new Item.Properties().spawnEgg(ModEntities.SAND_WURM));
+			new Item.Properties().spawns(ModEntities.SAND_WURM));
 
 	private ModItems() {
 	}
