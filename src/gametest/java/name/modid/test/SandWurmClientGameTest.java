@@ -6,11 +6,20 @@ import net.minecraft.world.level.gameevent.GameEvent;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+
+import name.modid.entity.SandWurm;
 
 /** Draws the wurm in each of its states on a real client. */
 public class SandWurmClientGameTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext context) {
+		ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, base, taken, blocked) -> {
+			if (entity instanceof ServerPlayer p) {
+				System.out.println("WURM hit tick " + p.level().getGameTime() + " type " + source.getMsgId()
+						+ " by " + source.getEntity() + " amount " + taken + " health " + p.getHealth());
+			}
+		});
 		try (TestSingleplayerContext game = context.worldBuilder().create()) {
 			game.getConnection().waitForChunksRender();
 			var server = game.getServer();
@@ -32,6 +41,13 @@ public class SandWurmClientGameTest implements FabricClientGameTest {
 			for (int i = 0; i < 16; i++) {
 				context.waitTicks(5);
 				context.takeScreenshot("wurm-attack-" + i);
+				server.runOnServer(s -> {
+					ServerPlayer p = s.getPlayerList().getPlayers().get(0);
+					for (SandWurm w : p.level().getEntitiesOfClass(SandWurm.class, p.getBoundingBox().inflate(30))) {
+						System.out.println("WURM state tick " + p.level().getGameTime() + " " + w.getState() + " "
+								+ w.getStateTicks() + " at " + w.position() + " player " + p.position() + " health " + p.getHealth());
+					}
+				});
 			}
 
 			float health = server.computeOnServer(s -> s.getPlayerList().getPlayers().get(0).getHealth());
