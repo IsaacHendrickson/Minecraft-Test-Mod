@@ -86,3 +86,16 @@ publishing {
 		// retrieving dependencies.
 	}
 }
+
+// TEMPORARY: print class definitions while developing. Removed before review.
+tasks.register("probe") {
+	doLast {
+		def cp = sourceSets.main.compileClasspath.asPath
+		["net.minecraft.world.item.SpawnEggItem", 'net.minecraft.world.item.Item$Properties'].each {
+			println(["javap", "-cp", cp, it].execute().text.readLines().findAll { l -> l =~ /(?i)egg|class|entity/ }.join("\n"))
+		}
+		def jar = sourceSets.main.compileClasspath.find { f -> f.name.endsWith(".jar") && new java.util.zip.ZipFile(f).withCloseable { z -> z.getEntry("data/minecraft/loot_table/entities/enderman.json") != null } }
+		new java.util.zip.ZipFile(jar).withCloseable { z -> println(z.getInputStream(z.getEntry("data/minecraft/loot_table/entities/enderman.json")).text) }
+	}
+}
+tasks.named("compileJava") { dependsOn "probe" }
