@@ -4,6 +4,7 @@ import net.fabricmc.api.ModInitializer;
 
 import net.minecraft.resources.Identifier;
 
+import name.modid.entity.ModEntities;
 import name.modid.item.ModItems;
 
 import org.slf4j.Logger;
@@ -23,6 +24,7 @@ public class TestMod implements ModInitializer {
 		// However, some things (like resources) may still be uninitialized.
 		// Proceed with mild caution.
 
+		ModEntities.initialize();
 		ModItems.initialize();
 
 		LOGGER.info("Hello Fabric world!");

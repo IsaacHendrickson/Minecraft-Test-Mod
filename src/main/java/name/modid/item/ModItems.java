@@ -8,13 +8,18 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.SpawnEggItem;
 
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 
 import name.modid.TestMod;
+import name.modid.entity.ModEntities;
 
 public final class ModItems {
 	public static final Item TEST_ITEM = register("test_item", Item::new, new Item.Properties());
+	public static final Item WURM_SCALE = register("wurm_scale", Item::new, new Item.Properties());
+	public static final Item SAND_WURM_SPAWN_EGG = register("sand_wurm_spawn_egg", SpawnEggItem::new,
+			new Item.Properties().spawnEgg(ModEntities.SAND_WURM));
 
 	private ModItems() {
 	}
@@ -27,6 +32,11 @@ public final class ModItems {
 
 	public static void initialize() {
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.INGREDIENTS)
-				.register(tab -> tab.accept(TEST_ITEM));
+				.register(tab -> {
+					tab.accept(TEST_ITEM);
+					tab.accept(WURM_SCALE);
+				});
+		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.SPAWN_EGGS)
+				.register(tab -> tab.accept(SAND_WURM_SPAWN_EGG));
 	}
 }

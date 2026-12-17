@@ -1,3 +1,6 @@
 {
-  "item.test-mod.test_item": "Test Item"
+  "item.test-mod.test_item": "Test Item",
+  "item.test-mod.wurm_scale": "Wurm Scale",
+  "item.test-mod.sand_wurm_spawn_egg": "Sand Wurm Spawn Egg",
+  "entity.test-mod.sand_wurm": "Sand Wurm"
 }
