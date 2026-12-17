@@ -9,6 +9,7 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Block;
@@ -135,7 +136,9 @@ public class SandWurmGameTest {
 				ModEntities.SAND_WURM, level, EntitySpawnReason.NATURAL, onSand, level.getRandom()), "no spawning on stone");
 
 		var desert = level.registryAccess().lookupOrThrow(Registries.BIOME).getOrThrow(Biomes.DESERT).value();
-		var monsters = desert.getMobSettings().getMobs(MobCategory.MONSTER);
+		var monsters = desert.getAttributes()
+				.applyModifier(EnvironmentAttributes.NATURAL_MOB_SPAWNS, EnvironmentAttributes.NATURAL_MOB_SPAWNS.defaultValue())
+				.getMobsToSpawn(MobCategory.MONSTER);
 		System.out.println("WURM desert monsters " + monsters.unwrap());
 		helper.assertTrue(monsters.unwrap().toString().contains("sand_wurm"), "desert should list the sand wurm");
 		helper.succeed();
