@@ -4,7 +4,6 @@ import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 
 import name.modid.TestMod;
 import name.modid.entity.SandWurm;
@@ -34,7 +33,7 @@ public class SandWurmRenderer extends MobRenderer<SandWurm, SandWurmRenderState,
 			double dy = wurm.getY() - wurm.yOld;
 			double dz = wurm.getZ() - wurm.zOld;
 			double across = Math.max(Math.sqrt(dx * dx + dz * dz), 0.15);
-			state.tilt = Mth.clamp((float) Math.atan2(dy, across), -1.2f, 1.2f);
+			state.tilt = Math.clamp((float) Math.atan2(dy, across), -1.2f, 1.2f);
 		}
 	}
 

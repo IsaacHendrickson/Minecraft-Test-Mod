@@ -95,7 +95,7 @@ public class SandWurmModel extends EntityModel<SandWurmRenderState> {
 		float digStart = SandWurm.SURFACED_TIME - SandWurm.DIG_TIME;
 
 		if (state.wurmState == SandWurm.State.SURFACED && state.stateTime > digStart) {
-			float progress = Mth.clamp((state.stateTime - digStart) / SandWurm.DIG_TIME, 0.0f, 1.0f);
+			float progress = Math.clamp((state.stateTime - digStart) / SandWurm.DIG_TIME, 0.0f, 1.0f);
 			this.body.xRot = progress * 1.2f;
 			this.body.y += progress * 22.0f;
 		}
