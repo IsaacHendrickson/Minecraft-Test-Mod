@@ -13,6 +13,11 @@ import name.modid.entity.SandWurm;
 
 /** A head with four fangs, followed by body segments that each hang off the one in front. */
 public class SandWurmModel extends EntityModel<SandWurmRenderState> {
+	/** Nose to tail, in model pixels (16 to a block). */
+	private static final float BODY_LENGTH = 48.0f;
+	/** How steeply it dives, in radians. */
+	private static final float DIVE_ANGLE = 1.2f;
+
 	private final ModelPart body;
 	private final ModelPart[] segments = new ModelPart[4];
 	private final ModelPart[] fangs = new ModelPart[4];
@@ -91,13 +96,16 @@ public class SandWurmModel extends EntityModel<SandWurmRenderState> {
 
 		this.body.xRot = -state.tilt;
 
-		// Nose down and sink into the sand just before it disappears.
-		float digStart = SandWurm.SURFACED_TIME - SandWurm.DIG_TIME;
-
-		if (state.wurmState == SandWurm.State.SURFACED && state.stateTime > digStart) {
-			float progress = Math.clamp((state.stateTime - digStart) / SandWurm.DIG_TIME, 0.0f, 1.0f);
-			this.body.xRot = progress * 1.2f;
-			this.body.y += progress * 22.0f;
+		if (state.wurmState == SandWurm.State.DIGGING) {
+			// Finish a little early so it is fully under before the game hides it.
+			// Taking away deathTime stops a dying wurm from carrying on down.
+			float progress = Math.clamp((state.stateTime - state.deathTime) / (SandWurm.DIG_TIME - 3), 0.0f, 1.0f);
+			// Tip the nose down, then slide the whole body into the hole after it.
+			float angle = Math.min(progress / 0.4f, 1.0f) * DIVE_ANGLE;
+			float slide = progress * BODY_LENGTH;
+			this.body.xRot = angle;
+			this.body.y += slide * Mth.sin(angle);
+			this.body.z -= slide * Mth.cos(angle);
 		}
 	}
 }

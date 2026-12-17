@@ -41,13 +41,13 @@ import net.minecraft.world.phys.Vec3;
 /**
  * A worm that hides under sand, follows vibrations and leaps out at players.
  *
- * <p>It is always in one of three states:
- * BURIED (hidden and safe from damage), LEAPING (attacking) and
- * SURFACED (above ground and open to attack, before it digs back in).
+ * <p>It is always in one of four states:
+ * BURIED (hidden and safe from damage), LEAPING (attacking),
+ * SURFACED (lying above ground, open to attack) and DIGGING (diving back under).
  */
 public class SandWurm extends Monster {
 	public enum State {
-		BURIED, LEAPING, SURFACED
+		BURIED, LEAPING, SURFACED, DIGGING
 	}
 
 	// ----- Numbers you can tweak -----
@@ -59,10 +59,10 @@ public class SandWurm extends Monster {
 	private static final double LEAP_RANGE = 4.0;
 	/** How long it remembers a vibration, in ticks (20 ticks = 1 second). */
 	private static final int ALERT_TIME = 100;
-	/** How long it stays above ground after a leap. This is your chance to hit it. */
-	public static final int SURFACED_TIME = 50;
-	/** The last part of SURFACED_TIME, spent visibly digging back in. */
-	public static final int DIG_TIME = 15;
+	/** How long it lies above ground after a leap. This is your chance to hit it. */
+	private static final int SURFACED_TIME = 35;
+	/** How long the dive back into the sand takes. It can still be hit during this. */
+	public static final int DIG_TIME = 24;
 	/** Time between attacks, in ticks. */
 	private static final int LEAP_COOLDOWN = 60;
 	/** Only 1 in this many natural spawn chances succeeds. Bigger means rarer. */
@@ -165,6 +165,7 @@ public class SandWurm extends Monster {
 			case BURIED -> this.tickBuried(level);
 			case LEAPING -> this.tickLeaping(level);
 			case SURFACED -> this.tickSurfaced(level);
+			case DIGGING -> this.tickDigging(level);
 		}
 	}
 
@@ -243,7 +244,7 @@ public class SandWurm extends Monster {
 		this.setOnGround(false);
 		// Dividing by 7.5 lands it on the player or just past them.
 		this.setDeltaMovement(dx / 7.5, 0.55, dz / 7.5);
-		this.leapCooldown = SURFACED_TIME + LEAP_COOLDOWN;
+		this.leapCooldown = SURFACED_TIME + DIG_TIME + LEAP_COOLDOWN;
 		this.spawnSand(level, 60, 0.8);
 		this.playSound(SoundEvents.RAVAGER_ROAR, 1.0f, 1.6f);
 	}
@@ -268,30 +269,45 @@ public class SandWurm extends Monster {
 	private void tickSurfaced(ServerLevel level) {
 		Vec3 motion = this.getDeltaMovement();
 		this.setDeltaMovement(motion.x * 0.5, motion.y, motion.z * 0.5);
-		// The block actually holding it up, which matters when it lands on the edge of the sand.
-		BlockPos ground = this.getOnPos();
-		boolean onSand = this.isSand(level, ground);
-
-		if (onSand && this.stateTicks > SURFACED_TIME - DIG_TIME) {
-			this.spawnSand(level, 8, 0.6);
+		if (this.stateTicks < SURFACED_TIME) {
+			return;
 		}
 
-		if (onSand && this.onGround() && this.stateTicks >= SURFACED_TIME) {
-			if (!this.blockPosition().below().equals(ground)) {
-				this.setPos(ground.getX() + 0.5, this.getY(), ground.getZ() + 0.5);
-			}
+		// The block actually holding it up, which matters when it lands on the edge of the sand.
+		BlockPos ground = this.getOnPos();
 
-			this.setState(State.BURIED);
-			this.setDeltaMovement(Vec3.ZERO);
-			this.leapCooldown = LEAP_COOLDOWN;
-			this.playSound(SoundEvents.SHOVEL_FLATTEN.value(), 1.5f, 0.5f);
-		} else if (!onSand && this.leapCooldown == 0 && this.stateTicks >= SURFACED_TIME) {
+		if (!this.isSand(level, ground)) {
 			// Stuck on solid ground: it can still lunge at anyone who gets close.
-			Player prey = this.findPrey(level);
+			Player prey = this.leapCooldown == 0 ? this.findPrey(level) : null;
 
 			if (prey != null) {
 				this.leapAt(level, prey);
 			}
+		} else if (this.onGround()) {
+			if (!this.blockPosition().below().equals(ground)) {
+				this.setPos(ground.getX() + 0.5, this.getY(), ground.getZ() + 0.5);
+			}
+
+			this.setState(State.DIGGING);
+			this.playSound(SoundEvents.SHOVEL_FLATTEN.value(), 1.5f, 0.5f);
+		}
+	}
+
+	private void tickDigging(ServerLevel level) {
+		this.setDeltaMovement(0.0, this.getDeltaMovement().y, 0.0);
+
+		// Someone dug the sand out from under it.
+		if (!this.isSand(level, this.blockPosition().below())) {
+			this.setState(State.SURFACED);
+			return;
+		}
+
+		this.spawnSand(level, 8, 0.6);
+
+		if (this.stateTicks >= DIG_TIME) {
+			this.setState(State.BURIED);
+			this.setDeltaMovement(Vec3.ZERO);
+			this.leapCooldown = LEAP_COOLDOWN;
 		}
 	}
 
