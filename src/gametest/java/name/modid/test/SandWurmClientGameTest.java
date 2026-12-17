@@ -14,8 +14,10 @@ import name.modid.entity.SandWurm;
 public class SandWurmClientGameTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext context) {
+		int[] hits = new int[1];
 		ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, base, taken, blocked) -> {
 			if (entity instanceof ServerPlayer p) {
+				hits[0]++;
 				System.out.println("WURM hit tick " + p.level().getGameTime() + " type " + source.getMsgId()
 						+ " by " + source.getEntity() + " amount " + taken + " health " + p.getHealth());
 			}
@@ -53,8 +55,8 @@ public class SandWurmClientGameTest implements FabricClientGameTest {
 			float health = server.computeOnServer(s -> s.getPlayerList().getPlayers().get(0).getHealth());
 			System.out.println("WURM client test player health " + health);
 
-			if (health >= 20) {
-				throw new AssertionError("wurm never bit the player");
+			if (hits[0] != 1) {
+				throw new AssertionError("expected exactly one bite, got " + hits[0]);
 			}
 
 			server.runCommand("summon minecraft:item_display 2 102 -2 {item:{id:\"test-mod:wurm_scale\"}}");

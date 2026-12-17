@@ -88,6 +88,9 @@ public class SandWurmGameTest {
 				.thenExecute(() -> System.out.println("WURM bite damage " + (before[0] - player.getHealth())))
 				.thenWaitUntil(() -> helper.assertTrue(wurm.getState() == SandWurm.State.SURFACED, "waiting to land"))
 				.thenExecute(() -> {
+					double miss = wurm.position().subtract(player.position()).horizontalDistance();
+					System.out.println("WURM landed " + miss + " from the player");
+					helper.assertTrue(miss < 2.5, "landed too far away: " + miss);
 					wurm.hurtServer(helper.getLevel(), helper.getLevel().damageSources().playerAttack(player), 5);
 					helper.assertTrue(wurm.getHealth() == 35, "surfaced wurm should take damage, health " + wurm.getHealth());
 				})
