@@ -113,3 +113,10 @@ tasks.named("runProductionClientGameTest") {
 	dependsOn "installGraphics"
 	timeout = java.time.Duration.ofMinutes(5)
 }
+tasks.register("gametestJar", Jar) {
+	from sourceSets.gametest.output
+	archiveClassifier = "gametest"
+}
+tasks.named("runProductionClientGameTest") {
+	mods.from(tasks.named("gametestJar"))
+}
