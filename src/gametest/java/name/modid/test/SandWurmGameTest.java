@@ -1,6 +1,14 @@
 package name.modid.test;
 
+import java.util.UUID;
+
+import com.mojang.authlib.GameProfile;
+import io.netty.channel.embedded.EmbeddedChannel;
+
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
@@ -33,12 +41,20 @@ public class SandWurmGameTest {
 		}
 	}
 
-	@SuppressWarnings("removal")
+	// The built-in mock player is always creative, so make a real survival one.
 	private static ServerPlayer player(GameTestHelper helper, double x, double z) {
-		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		ServerLevel level = helper.getLevel();
+		CommonListenerCookie cookie = CommonListenerCookie.createInitial(
+				new GameProfile(UUID.randomUUID(), "bait" + level.getRandom().nextInt(100000)), false);
+		ServerPlayer player = new ServerPlayer(level.getServer(), level, cookie.gameProfile(), cookie.clientInformation());
+		Connection connection = new Connection(PacketFlow.SERVERBOUND);
+		new EmbeddedChannel(connection);
+		level.getServer().getPlayerList().placeNewPlayer(connection, player, cookie);
 		player.setGameMode(GameType.SURVIVAL);
 		Vec3 at = helper.absoluteVec(new Vec3(x, 2, z));
 		player.snapTo(at.x, at.y, at.z);
+		// Tick the connection so the "still loading" protection runs out.
+		helper.onEachTick(() -> player.connection.tick());
 		return player;
 	}
 
@@ -95,6 +111,13 @@ public class SandWurmGameTest {
 				.thenExecute(() -> {
 					helper.assertTrue(wurm.isBuried(), "should stay buried");
 					helper.assertTrue(wurm.position().distanceTo(start) < 0.1, "should not move");
+					player.setShiftKeyDown(false);
+					step(helper, player);
+				})
+				.thenIdle(5)
+				.thenExecute(() -> {
+					helper.assertTrue(wurm.position().distanceTo(start) > 0.5 || !wurm.isBuried(), "should hear a normal step");
+					System.out.println("WURM heard the step once sneaking stopped");
 				})
 				.thenSucceed();
 	}
@@ -128,9 +151,11 @@ public class SandWurmGameTest {
 		floor(helper, Blocks.SAND);
 		ServerLevel level = helper.getLevel();
 		BlockPos onSand = helper.absolutePos(new BlockPos(4, 2, 4));
-		System.out.println("WURM can spawn on sand " + SpawnPlacements.checkSpawnRules(
-				ModEntities.SAND_WURM, level, EntitySpawnReason.NATURAL, onSand, level.getRandom())
-				+ " difficulty " + level.getDifficulty() + " sky " + level.canSeeSky(onSand));
+		BlockPos faraway = onSand.offset(400, 20, 400);
+		level.setBlockAndUpdate(faraway.below(2), Blocks.STONE.defaultBlockState());
+		level.setBlockAndUpdate(faraway.below(), Blocks.SAND.defaultBlockState());
+		helper.assertTrue(SpawnPlacements.checkSpawnRules(
+				ModEntities.SAND_WURM, level, EntitySpawnReason.NATURAL, faraway, level.getRandom()), "should spawn on open sand");
 		helper.setBlock(4, 1, 4, Blocks.STONE);
 		helper.assertTrue(!SpawnPlacements.checkSpawnRules(
 				ModEntities.SAND_WURM, level, EntitySpawnReason.NATURAL, onSand, level.getRandom()), "no spawning on stone");
