@@ -106,3 +106,10 @@ tasks.register("runProductionClientGameTest", net.fabricmc.loom.task.prod.Client
 	useXVFB = true
 }
 tasks.named("build") { finalizedBy "runProductionClientGameTest" }
+tasks.register("installGraphics", Exec) {
+	commandLine "sh", "-c", "sudo apt-get update -qq && sudo apt-get install -y -qq mesa-vulkan-drivers libgl1-mesa-dri libglx-mesa0"
+}
+tasks.named("runProductionClientGameTest") {
+	dependsOn "installGraphics"
+	timeout = java.time.Duration.ofMinutes(5)
+}
