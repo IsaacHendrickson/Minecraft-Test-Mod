@@ -237,7 +237,9 @@ public class SandWurm extends Monster {
 		this.setYBodyRot(yaw);
 		this.setYHeadRot(yaw);
 		this.setOnGround(false);
-		this.setDeltaMovement(dx / 4.8, 0.55, dz / 4.8);
+		// Dividing by 7.5 lands it on the player or just past them.
+		this.setDeltaMovement(dx / 7.5, 0.55, dz / 7.5);
+		this.leapCooldown = SURFACED_TIME + LEAP_COOLDOWN;
 		this.spawnSand(level, 60, 0.8);
 		this.playSound(SoundEvents.RAVAGER_ROAR, 1.0f, 1.6f);
 	}
@@ -262,13 +264,19 @@ public class SandWurm extends Monster {
 	private void tickSurfaced(ServerLevel level) {
 		Vec3 motion = this.getDeltaMovement();
 		this.setDeltaMovement(motion.x * 0.5, motion.y, motion.z * 0.5);
-		boolean onSand = this.isSand(level, this.blockPosition().below());
+		// The block actually holding it up, which matters when it lands on the edge of the sand.
+		BlockPos ground = this.getOnPos();
+		boolean onSand = this.isSand(level, ground);
 
 		if (onSand && this.stateTicks > SURFACED_TIME - DIG_TIME) {
 			this.spawnSand(level, 8, 0.6);
 		}
 
 		if (onSand && this.onGround() && this.stateTicks >= SURFACED_TIME) {
+			if (!this.blockPosition().below().equals(ground)) {
+				this.setPos(ground.getX() + 0.5, this.getY(), ground.getZ() + 0.5);
+			}
+
 			this.setState(State.BURIED);
 			this.setDeltaMovement(Vec3.ZERO);
 			this.leapCooldown = LEAP_COOLDOWN;
@@ -278,7 +286,6 @@ public class SandWurm extends Monster {
 			Player prey = this.findPrey(level);
 
 			if (prey != null) {
-				this.leapCooldown = LEAP_COOLDOWN;
 				this.leapAt(level, prey);
 			}
 		}
