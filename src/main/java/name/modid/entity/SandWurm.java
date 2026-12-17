@@ -65,6 +65,8 @@ public class SandWurm extends Monster {
 	public static final int DIG_TIME = 15;
 	/** Time between attacks, in ticks. */
 	private static final int LEAP_COOLDOWN = 60;
+	/** Only 1 in this many natural spawn chances succeeds. Bigger means rarer. */
+	private static final int SPAWN_RARITY = 80;
 
 	private static final EntityDataAccessor<Integer> STATE =
 			SynchedEntityData.defineId(SandWurm.class, EntityDataSerializers.INT);
@@ -93,7 +95,9 @@ public class SandWurm extends Monster {
 	/** Natural spawning: on open sand, and never close to another sand wurm. */
 	public static boolean checkSpawnRules(EntityType<SandWurm> type, ServerLevelAccessor level,
 			EntitySpawnReason reason, BlockPos pos, RandomSource random) {
-		return level.getDifficulty() != Difficulty.PEACEFUL
+		// It spawns in daylight too, where few other monsters compete, so it needs its own rarity roll.
+		return random.nextInt(SPAWN_RARITY) == 0
+				&& level.getDifficulty() != Difficulty.PEACEFUL
 				&& level.getBlockState(pos.below()).is(BlockTags.SAND)
 				&& level.canSeeSky(pos)
 				&& level.getEntitiesOfClass(SandWurm.class, new AABB(pos).inflate(64.0)).isEmpty();
