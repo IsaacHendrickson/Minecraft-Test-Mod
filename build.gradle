@@ -86,37 +86,3 @@ publishing {
 		// retrieving dependencies.
 	}
 }
-
-// TEMPORARY: in-game tests used while developing. Removed before review.
-fabricApi {
-	configureTests {
-		createSourceSet = true
-		modId = "test-mod-gametest"
-		enableGameTests = true
-		enableClientGameTests = true
-		eula = true
-	}
-}
-dependencies {
-	productionRuntimeMods "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
-}
-tasks.register("runProductionClientGameTest", net.fabricmc.loom.task.prod.ClientProductionRunTask) {
-	jvmArgs.add("-Dfabric.client.gametest")
-	jvmArgs.add("-Dfabric.client.gametest.disableNetworkSynchronizer=true")
-	useXVFB = true
-}
-tasks.named("build") { finalizedBy "runProductionClientGameTest" }
-tasks.register("installGraphics", Exec) {
-	commandLine "sh", "-c", "sudo apt-get update -qq && sudo apt-get install -y -qq mesa-vulkan-drivers libgl1-mesa-dri libglx-mesa0"
-}
-tasks.named("runProductionClientGameTest") {
-	dependsOn "installGraphics"
-	timeout = java.time.Duration.ofMinutes(5)
-}
-tasks.register("gametestJar", Jar) {
-	from sourceSets.gametest.output
-	archiveClassifier = "gametest"
-}
-tasks.named("runProductionClientGameTest") {
-	mods.from(tasks.named("gametestJar"))
-}
