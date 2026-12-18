@@ -4,16 +4,20 @@ import net.minecraft.util.StringRepresentable;
 
 /** What a {@link TrapFloorBlock} does when a player steps on it. */
 public enum TrapType implements StringRepresentable {
-	/** Arrows fly out of the walls at you. */
+	/** Volleys of flaming arrows fly out of the walls at you. */
 	ARROWS("arrows"),
-	/** A burst of flame sets you alight. */
+	/** A blast of flame burns you and sets you alight for a long time. */
 	FLAME("flame"),
-	/** A cloud of poison gas hurts everything nearby. */
+	/** A cloud of poison and wither gas hurts everything nearby. */
 	POISON("poison"),
-	/** Silverfish pour out of the cracks. */
+	/** Cave spiders and silverfish pour out of the cracks. */
 	AMBUSH("ambush"),
-	/** The tile gives way and drops you into a pit. Only works once. */
-	PIT("pit");
+	/** The tile gives way and drops you down a deep pit into lava. Only works once. */
+	PIT("pit"),
+	/** Anvils drop from the ceiling onto you. */
+	CRUSH("crush"),
+	/** A hidden charge explodes under you. It hurts but doesn't break the dungeon. */
+	BLAST("blast");
 
 	private final String name;
 

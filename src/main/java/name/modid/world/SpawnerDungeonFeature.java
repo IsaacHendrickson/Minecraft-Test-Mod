@@ -44,7 +44,8 @@ public record SpawnerDungeonFeature() implements Feature {
 
 	private static boolean goodSpot(WorldGenLevel level, BlockPos corner) {
 		int y = corner.getY();
-		if (y - 8 <= level.getMinY()) {
+		// Pits reach about 12 below the base floor; rooms reach about 14 above it.
+		if (y - 14 <= level.getMinY()) {
 			return false;
 		}
 		int solid = 0;
@@ -53,10 +54,10 @@ public record SpawnerDungeonFeature() implements Feature {
 			for (int j = 0; j <= 4; j++) {
 				int x = corner.getX() + i * (DungeonBuilder.SIZE - 1) / 4;
 				int z = corner.getZ() + j * (DungeonBuilder.SIZE - 1) / 4;
-				if (level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z) < y + 8 + MIN_COVER) {
+				if (level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z) < y + 14 + MIN_COVER) {
 					return false;
 				}
-				for (int dy = 1; dy <= 6; dy += 5) {
+				for (int dy = 1; dy <= 7; dy += 3) {
 					BlockState state = level.getBlockState(new BlockPos(x, y + dy, z));
 					total++;
 					if (!state.isAir() && state.getFluidState().isEmpty()) {
