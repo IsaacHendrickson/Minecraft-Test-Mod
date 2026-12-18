@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "glyph=0": {
+      "model": "test-mod:block/rune_dial_0"
+    },
+    "glyph=1": {
+      "model": "test-mod:block/rune_dial_1"
+    },
+    "glyph=2": {
+      "model": "test-mod:block/rune_dial_2"
+    },
+    "glyph=3": {
+      "model": "test-mod:block/rune_dial_3"
+    }
+  }
+}

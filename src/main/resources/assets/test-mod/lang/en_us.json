@@ -7,5 +7,14 @@
   "item.minecraft.potion.effect.burrowing": "Potion of Burrowing",
   "item.minecraft.splash_potion.effect.burrowing": "Splash Potion of Burrowing",
   "item.minecraft.lingering_potion.effect.burrowing": "Lingering Potion of Burrowing",
-  "item.minecraft.tipped_arrow.effect.burrowing": "Arrow of Burrowing"
+  "item.minecraft.tipped_arrow.effect.burrowing": "Arrow of Burrowing",
+  "block.test-mod.reinforced_stone_bricks": "Reinforced Stone Bricks",
+  "block.test-mod.mossy_reinforced_stone_bricks": "Mossy Reinforced Stone Bricks",
+  "block.test-mod.chiseled_reinforced_stone": "Chiseled Reinforced Stone",
+  "block.test-mod.vault_seal": "Vault Seal",
+  "block.test-mod.rune_key": "Rune Key",
+  "block.test-mod.rune_tile": "Rune Tile",
+  "block.test-mod.rune_dial": "Rune Dial",
+  "block.test-mod.rune_tablet": "Rune Tablet",
+  "block.test-mod.trap_floor": "Trapped Floor"
 }

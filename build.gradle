@@ -86,3 +86,15 @@ publishing {
 		// retrieving dependencies.
 	}
 }
+
+// TEMPORARY: in-game tests used while developing. Removed before review.
+fabricApi {
+	configureTests {
+		createSourceSet = true
+		modId = "test-mod-gametest"
+		enableGameTests = true
+		enableClientGameTests = false
+		eula = true
+	}
+}
+tasks.named("build") { finalizedBy "runGameTest" }

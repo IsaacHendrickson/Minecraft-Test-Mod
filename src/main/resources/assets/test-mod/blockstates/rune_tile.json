@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "test-mod:block/rune_tile"
+    },
+    "lit=true": {
+      "model": "test-mod:block/rune_tile_lit"
+    }
+  }
+}

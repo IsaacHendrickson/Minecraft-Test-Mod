@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "test-mod:reinforced_stone_bricks"
+        }
+      ]
+    }
+  ],
+  "random_sequence": "test-mod:blocks/reinforced_stone_bricks"
+}
