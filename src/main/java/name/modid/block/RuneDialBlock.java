@@ -18,12 +18,15 @@ import net.minecraft.world.phys.BlockHitResult;
 import name.modid.world.DungeonPuzzles;
 
 /**
- * One wheel of a combination lock. Using it turns it to the next glyph. When every dial in the row
- * shows the same glyph as the hidden rune key under it, the vault next to it opens. The answer is
- * carved on a row of rune tablets in another room, starting from the gold block end.
+ * One wheel of a combination lock, set into a wall. Using it turns it to the next glyph. When every
+ * dial in the room shows the same glyph as the hidden rune key in the wall under it, the room's vault
+ * opens. Each dial has a coloured marker block above it; the tablet above the same marker, somewhere
+ * else in the dungeon, shows that dial's glyph.
  */
 public class RuneDialBlock extends Block {
 	public static final int GLYPHS = 4;
+	/** How far apart the dials of one lock can be. They're spread around the walls of the vault room. */
+	public static final int DIAL_RANGE = 16;
 	public static final IntegerProperty GLYPH = IntegerProperty.create("glyph", 0, GLYPHS - 1);
 
 	public RuneDialBlock(Properties properties) {
@@ -54,13 +57,13 @@ public class RuneDialBlock extends Block {
 		level.setBlock(pos, state.setValue(GLYPH, glyph), Block.UPDATE_ALL);
 		level.playSound(null, pos, SoundEvents.COMPARATOR_CLICK, SoundSource.BLOCKS, 1.0f, 0.6f + glyph * 0.15f);
 
-		List<BlockPos> row = DungeonPuzzles.connected(level, pos, ModBlocks.RUNE_DIAL);
-		for (BlockPos dial : row) {
+		List<BlockPos> dials = DungeonPuzzles.nearby(level, pos, ModBlocks.RUNE_DIAL, DIAL_RANGE);
+		for (BlockPos dial : dials) {
 			if (keyGlyph(level, dial) != level.getBlockState(dial).getValue(GLYPH)) {
 				return;
 			}
 		}
-		DungeonPuzzles.openVault(level, row);
+		DungeonPuzzles.openVaultAmong(level, dials);
 	}
 
 	/** The glyph the dial at {@code pos} has to show, or -1 if there is no key under it. */

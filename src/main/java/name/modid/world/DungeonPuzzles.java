@@ -53,6 +53,44 @@ public final class DungeonPuzzles {
 		return found;
 	}
 
+	/** All blocks of type {@code block} within {@code range} blocks across (and 4 up or down) of {@code center}. */
+	public static List<BlockPos> nearby(ServerLevel level, BlockPos center, Block block, int range) {
+		List<BlockPos> found = new ArrayList<>();
+		for (BlockPos pos : BlockPos.betweenClosed(center.offset(-range, -4, -range), center.offset(range, 4, range))) {
+			if (level.getBlockState(pos).is(block)) {
+				found.add(pos.immutable());
+			}
+		}
+		return found;
+	}
+
+	/**
+	 * Removes every vault seal inside the box around the given puzzle blocks (grown by one block).
+	 * Used for dials, which sit in the walls all round the vault room.
+	 */
+	public static int openVaultAmong(ServerLevel level, List<BlockPos> puzzle) {
+		if (puzzle.isEmpty()) {
+			return 0;
+		}
+		int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE;
+		int maxX = Integer.MIN_VALUE, maxY = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
+		for (BlockPos pos : puzzle) {
+			minX = Math.min(minX, pos.getX());
+			minY = Math.min(minY, pos.getY());
+			minZ = Math.min(minZ, pos.getZ());
+			maxX = Math.max(maxX, pos.getX());
+			maxY = Math.max(maxY, pos.getY());
+			maxZ = Math.max(maxZ, pos.getZ());
+		}
+		List<BlockPos> seals = new ArrayList<>();
+		for (BlockPos pos : BlockPos.betweenClosed(minX - 1, minY - 3, minZ - 1, maxX + 1, maxY + 3, maxZ + 1)) {
+			if (level.getBlockState(pos).is(ModBlocks.VAULT_SEAL)) {
+				seals.add(pos.immutable());
+			}
+		}
+		return removeSeals(level, seals);
+	}
+
 	/** Removes every vault seal near the given puzzle blocks. Returns how many seal blocks were opened. */
 	public static int openVault(ServerLevel level, List<BlockPos> puzzle) {
 		Set<BlockPos> seals = new HashSet<>();
@@ -63,6 +101,10 @@ public final class DungeonPuzzles {
 				}
 			}
 		}
+		return removeSeals(level, seals);
+	}
+
+	private static int removeSeals(ServerLevel level, java.util.Collection<BlockPos> seals) {
 		for (BlockPos seal : seals) {
 			level.setBlock(seal, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
 			level.sendParticles(ParticleTypes.ENCHANT, seal.getX() + 0.5, seal.getY() + 0.5, seal.getZ() + 0.5, 12, 0.4, 0.4, 0.4, 0.5);
