@@ -7,6 +7,7 @@ import org.jspecify.annotations.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ItemParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -27,8 +28,11 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.rabbit.Rabbit;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
@@ -40,17 +44,21 @@ import net.minecraft.world.level.gameevent.PositionSource;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
+import name.modid.item.ModItems;
+
 /**
  * A worm that hides under sand, follows vibrations and leaps out at players.
  *
- * <p>It is always in one of four states:
+ * <p>It is always in one of six states:
  * BURIED (hidden and safe from damage), LEAPING (attacking),
- * DIGGING (diving straight back under) and SURFACED (stuck on solid ground).
- * Once it hears prey it keeps attacking until the prey gets far enough away.
+ * DIGGING (diving straight back under), SURFACED (stuck on solid ground),
+ * FEEDING (head out, eating meat) and SINKING (pulling its head back under).
+ * Once it hears prey it keeps attacking until the prey gets far enough away,
+ * unless there is raw meat lying on the sand, which it always goes for first.
  */
 public class SandWurm extends Monster {
 	public enum State {
-		BURIED, LEAPING, SURFACED, DIGGING
+		BURIED, LEAPING, SURFACED, DIGGING, FEEDING, SINKING
 	}
 
 	// ----- Numbers you can tweak -----
@@ -68,6 +76,20 @@ public class SandWurm extends Monster {
 	private static final int LEAP_COOLDOWN = 40;
 	/** How often a wurm stuck on solid ground tries to get back to sand, in ticks. */
 	private static final int STRANDED_TIME = 10;
+	/** How far away it can smell raw meat lying on the sand, in blocks. */
+	private static final double MEAT_RANGE = 16.0;
+	/** How close (sideways) it comes up to the meat, in blocks. */
+	private static final double MOUTH_RANGE = 1.0;
+	/** How long one piece of meat keeps it busy, in ticks. */
+	public static final int EAT_TIME = 100;
+	/** Time between bites while eating, in ticks. */
+	public static final int BITE_TIME = 20;
+	/** How long its head takes to come up, or to go back under, in ticks. */
+	public static final int PEEK_TIME = 8;
+	/** How long it hides after being hit while eating, in ticks. */
+	private static final int SCARE_TIME = 30;
+	/** How long it ignores meat that it cannot reach through the sand, in ticks. */
+	private static final int UNREACHABLE_TIME = 100;
 	/** Only 1 in this many natural spawn chances succeeds. Bigger means rarer. */
 	private static final int SPAWN_RARITY = 80;
 
@@ -79,6 +101,10 @@ public class SandWurm extends Monster {
 	private int stateTicks;
 	private int leapCooldown;
 	private boolean hasBitten;
+	private @Nullable ItemEntity meal;
+	private int chewTicks;
+	private int hideTicks;
+	private int ignoreMeatTicks;
 
 	public SandWurm(EntityType<? extends SandWurm> type, Level level) {
 		super(type, level);
@@ -156,6 +182,10 @@ public class SandWurm extends Monster {
 			this.leapCooldown--;
 		}
 
+		if (this.ignoreMeatTicks > 0) {
+			this.ignoreMeatTicks--;
+		}
+
 		// Give up on prey that has died, switched to creative or got too far away.
 		LivingEntity prey = this.getTarget();
 
@@ -169,6 +199,8 @@ public class SandWurm extends Monster {
 			case LEAPING -> this.tickLeaping(level);
 			case DIGGING -> this.tickDigging(level);
 			case SURFACED -> this.tickSurfaced(level);
+			case FEEDING -> this.tickFeeding(level);
+			case SINKING -> this.tickSinking(level);
 		}
 	}
 
@@ -182,6 +214,24 @@ public class SandWurm extends Monster {
 		this.setNoGravity(true);
 		this.setDeltaMovement(Vec3.ZERO);
 		this.clearFire();
+
+		if (this.hideTicks > 0) {
+			this.hideTicks--;
+			return;
+		}
+
+		// Food comes before hunting.
+		ItemEntity meat = this.ignoreMeatTicks == 0 ? this.findMeat(level, MEAT_RANGE) : null;
+
+		if (meat != null) {
+			if (this.isAtMouth(meat, MOUTH_RANGE)) {
+				this.startFeeding(meat);
+			} else if (!this.burrowTowards(level, meat.position())) {
+				this.ignoreMeatTicks = UNREACHABLE_TIME;
+			}
+
+			return;
+		}
 
 		LivingEntity prey = this.getTarget();
 
@@ -197,13 +247,14 @@ public class SandWurm extends Monster {
 		}
 	}
 
-	private void burrowTowards(ServerLevel level, Vec3 target) {
+	/** Tunnels one step closer. Returns false if there is no way forward through the sand. */
+	private boolean burrowTowards(ServerLevel level, Vec3 target) {
 		double dx = target.x - this.getX();
 		double dz = target.z - this.getZ();
 		double distance = Math.sqrt(dx * dx + dz * dz);
 
 		if (distance < 0.3) {
-			return;
+			return false;
 		}
 
 		double step = Math.min(BURROW_SPEED, distance);
@@ -215,10 +266,7 @@ public class SandWurm extends Monster {
 			BlockPos feet = BlockPos.containing(x, this.getY() + 0.01, z).offset(0, offset, 0);
 
 			if (this.isSand(level, feet.below()) && level.getBlockState(feet).getCollisionShape(level, feet).isEmpty()) {
-				float yaw = (float) (Math.atan2(dz, dx) * 180.0 / Math.PI) - 90.0f;
-				this.setYRot(yaw);
-				this.setYBodyRot(yaw);
-				this.setYHeadRot(yaw);
+				this.face(target);
 				this.setPos(x, feet.getY(), z);
 				this.spawnSand(level, 6, 0.35);
 
@@ -226,21 +274,27 @@ public class SandWurm extends Monster {
 					this.playSound(SoundEvents.SHOVEL_FLATTEN.value(), 0.8f, 0.6f);
 				}
 
-				return;
+				return true;
 			}
 		}
+
+		return false;
+	}
+
+	private void face(Vec3 target) {
+		float yaw = (float) (Math.atan2(target.z - this.getZ(), target.x - this.getX()) * 180.0 / Math.PI) - 90.0f;
+		this.setYRot(yaw);
+		this.setYBodyRot(yaw);
+		this.setYHeadRot(yaw);
 	}
 
 	private void leapAt(ServerLevel level, Vec3 target) {
 		double dx = target.x - this.getX();
 		double dz = target.z - this.getZ();
-		float yaw = (float) (Math.atan2(dz, dx) * 180.0 / Math.PI) - 90.0f;
 
 		this.setState(State.LEAPING);
 		this.hasBitten = false;
-		this.setYRot(yaw);
-		this.setYBodyRot(yaw);
-		this.setYHeadRot(yaw);
+		this.face(target);
 		this.setOnGround(false);
 		// Dividing by 7.5 lands it on the target or just past it.
 		this.setDeltaMovement(dx / 7.5, 0.55, dz / 7.5);
@@ -354,6 +408,101 @@ public class SandWurm extends Monster {
 		return best;
 	}
 
+	// ----- Eating -----
+
+	private void startFeeding(ItemEntity meat) {
+		this.meal = meat;
+		this.chewTicks = 0;
+		this.face(meat.position());
+		this.setState(State.FEEDING);
+		this.playSound(SoundEvents.SHOVEL_FLATTEN.value(), 1.0f, 0.8f);
+	}
+
+	private void tickFeeding(ServerLevel level) {
+		this.holdStill();
+
+		// Someone dug the sand out from under it.
+		if (!this.isSand(level, this.blockPosition().below())) {
+			this.setState(State.SURFACED);
+			return;
+		}
+
+		// The meat was picked up, pushed away or finished: try for another piece right here.
+		if (this.meal == null || !this.isBait(this.meal) || !this.isAtMouth(this.meal, MOUTH_RANGE + 0.8)) {
+			this.meal = this.findMeat(level, MOUTH_RANGE + 0.8);
+
+			if (this.meal == null) {
+				this.setState(State.SINKING);
+				return;
+			}
+
+			this.face(this.meal.position());
+		}
+
+		if (this.stateTicks < PEEK_TIME) {
+			this.spawnSand(level, 8, 0.4);
+		}
+
+		if (this.stateTicks % BITE_TIME == BITE_TIME / 2) {
+			level.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, ItemStackTemplate.fromNonEmptyStack(this.meal.getItem())),
+					this.meal.getX(), this.meal.getY() + 0.2, this.meal.getZ(), 8, 0.15, 0.1, 0.15, 0.05);
+			this.playSound(SoundEvents.FOX_EAT, 1.0f, 0.6f);
+		}
+
+		if (++this.chewTicks >= EAT_TIME) {
+			this.chewTicks = 0;
+			// Swallow one piece and leave the rest of the stack.
+			ItemStack rest = this.meal.getItem().copy();
+			rest.shrink(1);
+
+			if (rest.isEmpty()) {
+				this.meal.discard();
+			} else {
+				this.meal.setItem(rest);
+			}
+		}
+	}
+
+	private void tickSinking(ServerLevel level) {
+		this.holdStill();
+		this.spawnSand(level, 8, 0.4);
+
+		if (this.stateTicks >= PEEK_TIME) {
+			this.meal = null;
+			this.setState(State.BURIED);
+			this.setDeltaMovement(Vec3.ZERO);
+			this.leapCooldown = LEAP_COOLDOWN;
+		}
+	}
+
+	private void holdStill() {
+		this.setDeltaMovement(0.0, this.getDeltaMovement().y, 0.0);
+	}
+
+	/** The closest raw meat lying on sand within this many blocks. */
+	private @Nullable ItemEntity findMeat(ServerLevel level, double range) {
+		ItemEntity closest = null;
+
+		for (ItemEntity item : level.getEntitiesOfClass(ItemEntity.class,
+				this.getBoundingBox().inflate(range, 4.0, range), this::isBait)) {
+			if (this.horizontalDistanceSqr(item) <= range * range
+					&& (closest == null || this.distanceToSqr(item) < this.distanceToSqr(closest))) {
+				closest = item;
+			}
+		}
+
+		return closest;
+	}
+
+	private boolean isBait(ItemEntity item) {
+		return item.isAlive() && item.getItem().is(ModItems.WURM_BAIT) && item.onGround()
+				&& this.isSand(this.level(), item.getOnPos());
+	}
+
+	private boolean isAtMouth(ItemEntity item, double range) {
+		return this.horizontalDistanceSqr(item) <= range * range && Math.abs(item.getY() - this.getY()) <= 0.6;
+	}
+
 	private boolean isInLeapRange(LivingEntity prey) {
 		return this.horizontalDistanceSqr(prey) <= LEAP_RANGE * LEAP_RANGE
 				&& Math.abs(prey.getY() - this.getY()) <= 2.5;
@@ -393,6 +542,20 @@ public class SandWurm extends Monster {
 		}
 	}
 
+	@Override
+	public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+		boolean hurt = super.hurtServer(level, source, amount);
+
+		// Hitting it at its meal makes it duck, so one piece of meat is not a free kill.
+		if (hurt && this.isAlive() && this.getState() == State.FEEDING
+				&& this.stateTicks >= PEEK_TIME && source.getEntity() != null) {
+			this.hideTicks = SCARE_TIME;
+			this.setState(State.SINKING);
+		}
+
+		return hurt;
+	}
+
 	// ----- Being buried means being hidden and untouchable -----
 
 	@Override
@@ -413,7 +576,9 @@ public class SandWurm extends Monster {
 
 	@Override
 	public boolean isPushable() {
-		return !this.isBuried() && super.isPushable();
+		// It cannot be shoved around while its head is poking out to eat either.
+		State state = this.getState();
+		return state != State.BURIED && state != State.FEEDING && state != State.SINKING && super.isPushable();
 	}
 
 	@Override

@@ -19,18 +19,21 @@ public class SandWurmModel extends EntityModel<SandWurmRenderState> {
 	private static final float LANDING_ANGLE = 0.9f;
 	/** How steeply it dives, in radians. */
 	private static final float DIVE_ANGLE = 1.2f;
+	/** How steeply the neck comes up out of the sand while eating, in radians. */
+	private static final float NECK_ANGLE = -1.3f;
 
 	private final ModelPart body;
+	private final ModelPart head;
 	private final ModelPart[] segments = new ModelPart[4];
 	private final ModelPart[] fangs = new ModelPart[4];
 
 	public SandWurmModel(ModelPart root) {
 		super(root);
 		this.body = root.getChild("body");
-		ModelPart head = this.body.getChild("head");
+		this.head = this.body.getChild("head");
 
 		for (int i = 0; i < this.fangs.length; i++) {
-			this.fangs[i] = head.getChild("fang" + i);
+			this.fangs[i] = this.head.getChild("fang" + i);
 		}
 
 		ModelPart parent = this.body;
@@ -88,8 +91,20 @@ public class SandWurmModel extends EntityModel<SandWurmRenderState> {
 			this.segments[i].yRot = Mth.sin(state.ageInTicks * speed - i * 1.1f) * 0.18f;
 		}
 
-		// Open the fangs while attacking.
+		// While eating, each bite goes from 0 (head lifted) to 1 (mouth on the meat) and back.
+		boolean feeding = state.wurmState == SandWurm.State.FEEDING;
+		float bite = 0.0f;
+
+		if (feeding && state.stateTime >= SandWurm.PEEK_TIME && state.deathTime == 0) {
+			bite = 0.5f - 0.5f * Mth.cos(state.stateTime * Mth.TWO_PI / SandWurm.BITE_TIME);
+		}
+
+		// Open the fangs while attacking, and snap them shut on each bite of meat.
 		float open = state.wurmState == SandWurm.State.LEAPING ? 0.6f : 0.1f;
+
+		if (feeding) {
+			open = 0.5f - 0.45f * bite;
+		}
 
 		for (int i = 0; i < this.fangs.length; i++) {
 			this.fangs[i].xRot = i < 2 ? open : -open;
@@ -97,6 +112,15 @@ public class SandWurmModel extends EntityModel<SandWurmRenderState> {
 		}
 
 		this.body.xRot = -state.tilt;
+
+		if (feeding || state.wurmState == SandWurm.State.SINKING) {
+			// 0 is completely under the sand and 1 is head fully up.
+			float time = state.stateTime - state.deathTime;
+			float up = feeding
+					? Math.clamp(time / SandWurm.PEEK_TIME, 0.0f, 1.0f)
+					: 1.0f - Math.clamp(time / (SandWurm.PEEK_TIME - 2), 0.0f, 1.0f);
+			this.poseHeadOut(up, bite);
+		}
 
 		if (state.wurmState == SandWurm.State.DIGGING) {
 			// Finish a little early so it is fully under before the game hides it.
@@ -108,6 +132,24 @@ public class SandWurmModel extends EntityModel<SandWurmRenderState> {
 			this.body.xRot = angle;
 			this.body.y += slide * Mth.sin(angle);
 			this.body.z -= slide * Mth.cos(angle);
+		}
+	}
+
+	/** Stands the neck upright in the sand, so only the head shows, leaning over its food. */
+	private void poseHeadOut(float up, float bite) {
+		// Where the neck meets the head: well under the sand, rising to half a block above it.
+		float neckY = 24.0f - Mth.lerp(up, -18.0f, 8.0f);
+		float neckZ = -2.0f;
+		// The head hangs 10 pixels in front of the body's pivot, so work backwards from the neck.
+		this.body.xRot = NECK_ANGLE;
+		this.body.y = neckY - 10.0f * Mth.sin(NECK_ANGLE);
+		this.body.z = neckZ + 10.0f * Mth.cos(NECK_ANGLE);
+		// Nose up as it breaks the surface, then level, dipping down to bite.
+		float pitch = Mth.lerp(up, -1.2f, -0.3f + 0.9f * bite);
+		this.head.xRot = pitch - NECK_ANGLE;
+
+		for (ModelPart segment : this.segments) {
+			segment.yRot = 0.0f;
 		}
 	}
 }
