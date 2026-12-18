@@ -66,7 +66,7 @@ public class SandWurm extends Monster {
 	public static final int DIG_TIME = 10;
 	/** How long it waits underground between attacks, in ticks. */
 	private static final int LEAP_COOLDOWN = 40;
-	/** How long it flounders on solid ground before trying to get back to sand. */
+	/** How often a wurm stuck on solid ground tries to get back to sand, in ticks. */
 	private static final int STRANDED_TIME = 10;
 	/** Only 1 in this many natural spawn chances succeeds. Bigger means rarer. */
 	private static final int SPAWN_RARITY = 80;
@@ -306,7 +306,8 @@ public class SandWurm extends Monster {
 		Vec3 motion = this.getDeltaMovement();
 		this.setDeltaMovement(motion.x * 0.5, motion.y, motion.z * 0.5);
 
-		if (this.stateTicks < STRANDED_TIME || !this.onGround()) {
+		// Only think every STRANDED_TIME ticks, so it flops once and then looks again.
+		if (this.stateTicks == 0 || this.stateTicks % STRANDED_TIME != 0 || !this.onGround()) {
 			return;
 		}
 
