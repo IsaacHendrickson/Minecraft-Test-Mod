@@ -31,6 +31,25 @@ public class SandWurmClientGameTest implements FabricClientGameTest {
 			server.runCommand("fill -8 100 -8 8 100 8 minecraft:sand");
 			server.runCommand("tp @a 0 101 -5 0 20");
 			context.waitTicks(80);
+			server.runCommand("gamemode creative @a");
+			server.runCommand("tp @a 0 103 -2 0 40");
+			server.runCommand("summon test-mod:sand_wurm 0 101 3 {PersistenceRequired:1b}");
+			server.runCommand("summon minecraft:item 2 101.2 3 {Item:{id:\"minecraft:beef\",count:1}}");
+
+			for (int i = 0; i < 30; i++) {
+				context.waitTicks(5);
+				context.takeScreenshot("wurm-eat-" + i);
+				server.runOnServer(s -> {
+					ServerPlayer p = s.getPlayerList().getPlayers().get(0);
+					for (SandWurm w : p.level().getEntitiesOfClass(SandWurm.class, p.getBoundingBox().inflate(30))) {
+						System.out.println("WURM client eating " + w.getState() + " " + w.getStateTicks());
+					}
+				});
+			}
+
+			server.runCommand("kill @e[type=test-mod:sand_wurm]");
+			server.runCommand("tp @a 0 101 -5 0 20");
+			context.waitTicks(20);
 			server.runCommand("gamemode survival @a");
 			server.runCommand("summon test-mod:sand_wurm 0 101 3 {PersistenceRequired:1b}");
 			context.waitTicks(10);
@@ -57,23 +76,6 @@ public class SandWurmClientGameTest implements FabricClientGameTest {
 
 			if (hits[0] < 2) {
 				throw new AssertionError("expected repeat bites, got " + hits[0]);
-			}
-
-			server.runCommand("kill @e[type=test-mod:sand_wurm]");
-			server.runCommand("gamemode creative @a");
-			server.runCommand("tp @a 0 103 -2 0 40");
-			server.runCommand("summon test-mod:sand_wurm 0 101 3 {PersistenceRequired:1b}");
-			server.runCommand("summon minecraft:item 2 101.2 3 {Item:{id:\"minecraft:beef\",count:1}}");
-
-			for (int i = 0; i < 30; i++) {
-				context.waitTicks(5);
-				context.takeScreenshot("wurm-eat-" + i);
-				server.runOnServer(s -> {
-					ServerPlayer p = s.getPlayerList().getPlayers().get(0);
-					for (SandWurm w : p.level().getEntitiesOfClass(SandWurm.class, p.getBoundingBox().inflate(30))) {
-						System.out.println("WURM client eating " + w.getState() + " " + w.getStateTicks());
-					}
-				});
 			}
 
 			server.runCommand("summon minecraft:item_display 2 102 -2 {item:{id:\"test-mod:wurm_scale\"}}");
