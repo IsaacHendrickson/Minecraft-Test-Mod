@@ -3,7 +3,8 @@
 	"package": "name.modid.client.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"client": [
-		"ExampleClientMixin"
+		"ExampleClientMixin",
+		"BurrowedPlayerRenderMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

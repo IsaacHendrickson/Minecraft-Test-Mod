@@ -126,8 +126,10 @@ public class SandWurmModel extends EntityModel<SandWurmRenderState> {
 			// Finish a little early so it is fully under before the game hides it.
 			// Taking away deathTime stops a dying wurm from carrying on down.
 			float progress = Math.clamp((state.stateTime - state.deathTime) / (SandWurm.DIG_TIME - 2), 0.0f, 1.0f);
-			// Carry on nose first from the leap, sliding the whole body into the hole.
-			float angle = LANDING_ANGLE + (DIVE_ANGLE - LANDING_ANGLE) * Math.min(progress / 0.25f, 1.0f);
+			// Carry on nose first from the leap (or tip over from a crawl), sliding the whole body into the hole.
+			float start = state.fromCrawl ? 0.0f : LANDING_ANGLE;
+			float tipTime = state.fromCrawl ? 0.5f : 0.25f;
+			float angle = start + (DIVE_ANGLE - start) * Math.min(progress / tipTime, 1.0f);
 			float slide = progress * BODY_LENGTH;
 			this.body.xRot = angle;
 			this.body.y += slide * Mth.sin(angle);

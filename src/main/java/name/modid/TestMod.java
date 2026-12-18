@@ -4,6 +4,7 @@ import net.fabricmc.api.ModInitializer;
 
 import net.minecraft.resources.Identifier;
 
+import name.modid.effect.Burrowing;
 import name.modid.entity.ModEntities;
 import name.modid.item.ModItems;
 
@@ -26,6 +27,7 @@ public class TestMod implements ModInitializer {
 
 		ModEntities.initialize();
 		ModItems.initialize();
+		Burrowing.initialize();
 
 		LOGGER.info("Hello Fabric world!");
 	}
