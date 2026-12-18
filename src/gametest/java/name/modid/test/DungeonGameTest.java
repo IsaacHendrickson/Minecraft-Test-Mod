@@ -213,7 +213,7 @@ public class DungeonGameTest {
 		helper.succeed();
 	}
 
-	@GameTest(maxTicks = 200)
+	@GameTest(maxTicks = 400)
 	public void trapsSpring(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
 		// A walled 5x5 pad for each trap.
@@ -229,34 +229,34 @@ public class DungeonGameTest {
 		BlockPos pad = helper.absolutePos(new BlockPos(3, 1, 3));
 		ServerPlayer player = player(helper, Vec3.atBottomCenterOf(pad.above()));
 		AABB box = new AABB(pad).inflate(9);
-		helper.startSequence().thenIdle(100).thenExecute(() -> runTraps(helper, level, pad, player, box)).thenSucceed();
+		var sequence = helper.startSequence().thenIdle(100);
+		for (TrapType type : TrapType.values()) {
+			sequence = sequence.thenExecute(() -> helper.assertTrue(spring(level, pad, player, box, type), type + " didn't go off")).thenIdle(15);
+		}
+		sequence.thenSucceed();
 	}
 
 	private static void runTraps(GameTestHelper helper, ServerLevel level, BlockPos pad, ServerPlayer player, AABB box) {
-		StringBuilder report = new StringBuilder();
-		boolean ok = true;
-		for (TrapType type : TrapType.values()) {
-			player.setHealth(player.getMaxHealth());
-			player.removeAllEffects();
-			player.clearFire();
-			player.invulnerableTime = 0;
-			player.snapTo(pad.getX() + 0.5, pad.getY() + 1, pad.getZ() + 0.5);
-			BlockState state = ModBlocks.TRAP_FLOOR.defaultBlockState().setValue(TrapFloorBlock.TRAP, type);
-			level.setBlock(pad, state, 3);
-			ModBlocks.TRAP_FLOOR.stepOn(level, pad, state, player);
-			boolean went = switch (type) {
-				case ARROWS -> level.getEntitiesOfClass(Entity.class, box, e -> e.getType() == EntityTypes.ARROW).size() >= 6;
-				case FLAME -> player.isOnFire() && player.getHealth() < player.getMaxHealth();
-				case POISON -> player.hasEffect(MobEffects.POISON) && player.hasEffect(MobEffects.WITHER);
-				case AMBUSH -> level.getEntitiesOfClass(Entity.class, box, e -> e.getType() == EntityTypes.CAVE_SPIDER).size() > 0;
-				case PIT -> level.getBlockState(pad).isAir();
-				case CRUSH -> level.getEntitiesOfClass(Entity.class, box, e -> e.getType() == EntityTypes.FALLING_BLOCK).size() > 0;
-				case BLAST -> player.getHealth() < player.getMaxHealth();
-			};
-			report.append(type).append('=').append(went).append(" hp=").append(player.getHealth()).append(' ');
-			ok &= went;
-		}
-		System.out.println("DUNGEON traps " + report);
-		helper.assertTrue(ok, "a trap didn't go off: " + report);
+	}
+
+	private static boolean spring(ServerLevel level, BlockPos pad, ServerPlayer player, AABB box, TrapType type) {
+		player.setHealth(player.getMaxHealth());
+		player.removeAllEffects();
+		player.clearFire();
+		player.snapTo(pad.getX() + 0.5, pad.getY() + 1, pad.getZ() + 0.5);
+		BlockState state = ModBlocks.TRAP_FLOOR.defaultBlockState().setValue(TrapFloorBlock.TRAP, type);
+		level.setBlock(pad, state, 3);
+		ModBlocks.TRAP_FLOOR.stepOn(level, pad, state, player);
+		boolean went = switch (type) {
+			case ARROWS -> level.getEntitiesOfClass(Entity.class, box, e -> e.getType() == EntityTypes.ARROW).size() >= 6;
+			case FLAME -> player.isOnFire() && player.getHealth() < player.getMaxHealth();
+			case POISON -> player.hasEffect(MobEffects.POISON) && player.hasEffect(MobEffects.WITHER);
+			case AMBUSH -> level.getEntitiesOfClass(Entity.class, box, e -> e.getType() == EntityTypes.CAVE_SPIDER).size() > 0;
+			case PIT -> level.getBlockState(pad).isAir();
+			case CRUSH -> level.getEntitiesOfClass(Entity.class, box, e -> e.getType() == EntityTypes.FALLING_BLOCK).size() > 0;
+			case BLAST -> player.getHealth() < player.getMaxHealth();
+		};
+		System.out.println("DUNGEON trap " + type + "=" + went + " hp=" + player.getHealth());
+		return went;
 	}
 }
