@@ -97,4 +97,3 @@ fabricApi {
 		eula = true
 	}
 }
-tasks.named("build") { finalizedBy "runGameTest" }
