@@ -63,7 +63,7 @@ public class SandWurmClientGameTest implements FabricClientGameTest {
 			server.runCommand("gamemode creative @a");
 			server.runCommand("tp @a 0 103 -2 0 40");
 			server.runCommand("summon test-mod:sand_wurm 0 101 3 {PersistenceRequired:1b}");
-			server.runCommand("summon minecraft:item 2 101.2 3 {Item:{id:\\"minecraft:beef\\",count:1}}");
+			server.runCommand("summon minecraft:item 2 101.2 3 {Item:{id:\"minecraft:beef\",count:1}}");
 
 			for (int i = 0; i < 30; i++) {
 				context.waitTicks(5);
