@@ -158,6 +158,9 @@ public class SandWurmGameTest {
 
 		helper.succeedWhen(() -> {
 			helper.assertTrue(!rabbit.isAlive(), "waiting for the wurm to catch the rabbit");
+			var cause = rabbit.getLastDamageSource();
+			System.out.println("WURM rabbit killed by " + (cause == null ? null : cause.getEntity()));
+			helper.assertTrue(cause != null && cause.getEntity() == wurm, "the wurm should be what killed it");
 			System.out.println("WURM caught a rabbit after " + tick[0] + " ticks, target was " + wurm.getTarget());
 		});
 	}
