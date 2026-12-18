@@ -202,7 +202,7 @@ public final class DungeonBuilder {
 	}
 
 	private void join(Room a, Room b) {
-		Direction toB = Direction.fromDelta(b.gx - a.gx, 0, b.gz - a.gz);
+		Direction toB = b.gx > a.gx ? Direction.EAST : b.gx < a.gx ? Direction.WEST : b.gz > a.gz ? Direction.SOUTH : Direction.NORTH;
 		a.doors.add(toB);
 		b.doors.add(toB.getOpposite());
 		corridors.add(new Room[] {a, b});

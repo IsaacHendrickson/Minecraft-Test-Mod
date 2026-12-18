@@ -78,7 +78,7 @@ public class TrapFloorBlock extends Block {
 			case POISON -> poison(level, pos);
 			case AMBUSH -> ambush(level, pos);
 			case PIT -> {
-				level.playSound(null, pos, SoundEvents.GRAVEL_BREAK, SoundSource.BLOCKS, 1.0f, 0.6f);
+				level.playSound(null, pos, SoundEvents.ZOMBIE_BREAK_WOODEN_DOOR, SoundSource.BLOCKS, 1.0f, 0.6f);
 				level.sendParticles(ParticleTypes.LARGE_SMOKE, pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5, 12, 0.3, 0.1, 0.3, 0.02);
 				level.removeBlock(pos, false);
 				return;
