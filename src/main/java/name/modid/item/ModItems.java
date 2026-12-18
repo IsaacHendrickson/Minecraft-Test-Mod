@@ -6,6 +6,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.SpawnEggItem;
@@ -20,6 +21,8 @@ public final class ModItems {
 	public static final Item WURM_SCALE = register("wurm_scale", Item::new, new Item.Properties());
 	public static final Item SAND_WURM_SPAWN_EGG = register("sand_wurm_spawn_egg", SpawnEggItem::new,
 			new Item.Properties().spawns(ModEntities.SAND_WURM));
+	/** Meat a sand wurm will stop to eat. The list is in data/test-mod/tags/item/wurm_bait.json. */
+	public static final TagKey<Item> WURM_BAIT = TagKey.create(Registries.ITEM, TestMod.id("wurm_bait"));
 
 	private ModItems() {
 	}
