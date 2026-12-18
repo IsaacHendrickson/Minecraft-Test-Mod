@@ -1,6 +1,5 @@
 package name.modid.entity;
 
-import java.util.Optional;
 import java.util.function.BiConsumer;
 
 import org.jspecify.annotations.Nullable;
@@ -318,11 +317,10 @@ public class SandWurm extends Monster {
 			return;
 		}
 
-		Optional<BlockPos> sand = BlockPos.findClosestMatch(this.blockPosition(), 8, 3,
-				pos -> this.isSand(level, pos) && level.getBlockState(pos.above()).getCollisionShape(level, pos.above()).isEmpty());
+		BlockPos sand = this.findNearestSand(level);
 
-		if (sand.isPresent()) {
-			this.leapAt(level, Vec3.atBottomCenterOf(sand.get().above()));
+		if (sand != null) {
+			this.leapAt(level, Vec3.atBottomCenterOf(sand.above()));
 			return;
 		}
 
@@ -332,6 +330,27 @@ public class SandWurm extends Monster {
 		if (this.leapCooldown == 0 && prey != null && this.isInLeapRange(prey)) {
 			this.leapAt(level, prey.position());
 		}
+	}
+
+	/** The closest sand with room above it, within 8 blocks sideways and 3 up or down. */
+	private @Nullable BlockPos findNearestSand(ServerLevel level) {
+		BlockPos here = this.blockPosition();
+		BlockPos best = null;
+
+		for (int x = -8; x <= 8; x++) {
+			for (int y = -3; y <= 3; y++) {
+				for (int z = -8; z <= 8; z++) {
+					BlockPos pos = here.offset(x, y, z);
+
+					if (this.isSand(level, pos) && level.getBlockState(pos.above()).getCollisionShape(level, pos.above()).isEmpty()
+							&& (best == null || pos.distSqr(here) < best.distSqr(here))) {
+						best = pos;
+					}
+				}
+			}
+		}
+
+		return best;
 	}
 
 	private boolean isInLeapRange(LivingEntity prey) {
