@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "glyph=0": {
+      "model": "test-mod:block/rune_tablet_0"
+    },
+    "glyph=1": {
+      "model": "test-mod:block/rune_tablet_1"
+    },
+    "glyph=2": {
+      "model": "test-mod:block/rune_tablet_2"
+    },
+    "glyph=3": {
+      "model": "test-mod:block/rune_tablet_3"
+    }
+  }
+}

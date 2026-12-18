@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "test-mod:block/chiseled_reinforced_stone"
+  }
+}
