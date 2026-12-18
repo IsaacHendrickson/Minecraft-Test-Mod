@@ -2,5 +2,10 @@
   "item.test-mod.test_item": "Test Item",
   "item.test-mod.wurm_scale": "Wurm Scale",
   "item.test-mod.sand_wurm_spawn_egg": "Sand Wurm Spawn Egg",
-  "entity.test-mod.sand_wurm": "Sand Wurm"
+  "entity.test-mod.sand_wurm": "Sand Wurm",
+  "effect.test-mod.burrowing": "Burrowing",
+  "item.minecraft.potion.effect.burrowing": "Potion of Burrowing",
+  "item.minecraft.splash_potion.effect.burrowing": "Splash Potion of Burrowing",
+  "item.minecraft.lingering_potion.effect.burrowing": "Lingering Potion of Burrowing",
+  "item.minecraft.tipped_arrow.effect.burrowing": "Arrow of Burrowing"
 }

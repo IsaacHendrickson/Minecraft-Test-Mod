@@ -44,6 +44,7 @@ import net.minecraft.world.level.gameevent.PositionSource;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
+import name.modid.effect.Burrowing;
 import name.modid.item.ModItems;
 
 /**
@@ -51,7 +52,7 @@ import name.modid.item.ModItems;
  *
  * <p>It is always in one of six states:
  * BURIED (hidden and safe from damage), LEAPING (attacking),
- * DIGGING (diving straight back under), SURFACED (stuck on solid ground),
+ * DIGGING (diving straight back under), SURFACED (crawling over solid ground back to sand),
  * FEEDING (head out, eating meat) and SINKING (pulling its head back under).
  * Once it hears prey it keeps attacking until the prey gets far enough away,
  * unless there is raw meat lying on the sand, which it always goes for first.
@@ -74,8 +75,12 @@ public class SandWurm extends Monster {
 	public static final int DIG_TIME = 10;
 	/** How long it waits underground between attacks, in ticks. */
 	private static final int LEAP_COOLDOWN = 40;
-	/** How often a wurm stuck on solid ground tries to get back to sand, in ticks. */
-	private static final int STRANDED_TIME = 10;
+	/** How fast it crawls over solid ground. 0.7 is about 1 block a second; small changes matter a lot. */
+	private static final double CRAWL_SPEED = 0.7;
+	/** How far it looks for sand to crawl back to, in blocks. */
+	private static final int SAND_SEARCH = 12;
+	/** How long it crawls without getting there before it gives up and hops, in ticks. */
+	private static final int STUCK_TIME = 400;
 	/** How far away it can smell raw meat lying on the sand, in blocks. */
 	private static final double MEAT_RANGE = 16.0;
 	/** How close (sideways) it comes up to the meat, in blocks. */
@@ -105,6 +110,9 @@ public class SandWurm extends Monster {
 	private int chewTicks;
 	private int hideTicks;
 	private int ignoreMeatTicks;
+	private @Nullable BlockPos sandGoal;
+	private State lastState = State.BURIED;
+	private boolean divingFromCrawl;
 
 	public SandWurm(EntityType<? extends SandWurm> type, Level level) {
 		super(type, level);
@@ -143,6 +151,9 @@ public class SandWurm extends Monster {
 		super.onSyncedDataUpdated(accessor);
 
 		if (STATE.equals(accessor)) {
+			State state = this.getState();
+			this.divingFromCrawl = state == State.DIGGING && this.lastState == State.SURFACED;
+			this.lastState = state;
 			this.stateTicks = 0;
 		}
 	}
@@ -155,6 +166,16 @@ public class SandWurm extends Monster {
 		this.entityData.set(STATE, state.ordinal());
 		this.stateTicks = 0;
 		this.setNoGravity(state == State.BURIED);
+		this.sandGoal = null;
+
+		if (state != State.SURFACED) {
+			this.getNavigation().stop();
+		}
+	}
+
+	/** True for a dive that started by crawling onto the sand, not by landing from a leap. */
+	public boolean isDivingFromCrawl() {
+		return this.divingFromCrawl;
 	}
 
 	public boolean isBuried() {
@@ -355,46 +376,66 @@ public class SandWurm extends Monster {
 		}
 	}
 
-	/** Only happens on solid ground: it hops back to the nearest sand. */
+	/** Only happens on solid ground: it crawls slowly back to the nearest sand, in plain sight. */
 	private void tickSurfaced(ServerLevel level) {
-		Vec3 motion = this.getDeltaMovement();
-		this.setDeltaMovement(motion.x * 0.5, motion.y, motion.z * 0.5);
+		BlockPos under = this.blockPosition().below();
 
-		// Only think every STRANDED_TIME ticks, so it flops once and then looks again.
-		if (this.stateTicks == 0 || this.stateTicks % STRANDED_TIME != 0 || !this.onGround()) {
+		if (this.onGround() && this.isSand(level, under)) {
+			this.startDigging(under);
 			return;
 		}
 
-		BlockPos ground = this.getOnPos();
+		// Look for sand once a second, after a moment to land.
+		if (this.stateTicks % 20 == 5) {
+			this.sandGoal = this.findNearestSand(level);
+		}
 
-		if (this.isSand(level, ground)) {
-			this.startDigging(ground);
+		if (this.sandGoal == null) {
+			// No sand anywhere near: it can still lunge at prey that comes close.
+			LivingEntity prey = this.getTarget();
+
+			if (this.onGround() && this.leapCooldown == 0 && prey != null && this.isInLeapRange(prey)) {
+				this.leapAt(level, prey.position());
+			}
+
 			return;
 		}
 
-		BlockPos sand = this.findNearestSand(level);
+		Vec3 goal = Vec3.atBottomCenterOf(this.sandGoal.above());
 
-		if (sand != null) {
-			this.leapAt(level, Vec3.atBottomCenterOf(sand.above()));
+		if (this.onGround() && this.stateTicks >= STUCK_TIME && this.stateTicks % 100 == 0) {
+			this.leapAt(level, goal);
 			return;
 		}
 
-		// No sand anywhere near: it can still lunge at prey that comes close.
-		LivingEntity prey = this.getTarget();
+		double dx = goal.x - this.getX();
+		double dz = goal.z - this.getZ();
 
-		if (this.leapCooldown == 0 && prey != null && this.isInLeapRange(prey)) {
-			this.leapAt(level, prey.position());
+		if (dx * dx + dz * dz > 4.0) {
+			// Far off: find a way around anything in between.
+			if (this.getNavigation().isDone()) {
+				this.getNavigation().moveTo(goal.x, goal.y, goal.z, CRAWL_SPEED);
+			}
+		} else {
+			// Close: head straight for the middle of the block, or it stops just short of the sand.
+			this.getNavigation().stop();
+			this.getMoveControl().setWantedPosition(goal.x, goal.y, goal.z, CRAWL_SPEED);
+		}
+
+		if (this.stateTicks % 8 == 0) {
+			this.spawnSand(level, 3, 0.4);
+			this.playSound(SoundEvents.SILVERFISH_STEP, 0.6f, 0.5f);
 		}
 	}
 
-	/** The closest sand with room above it, within 8 blocks sideways and 3 up or down. */
+	/** The closest sand with room above it, within SAND_SEARCH blocks sideways and 3 up or down. */
 	private @Nullable BlockPos findNearestSand(ServerLevel level) {
 		BlockPos here = this.blockPosition();
 		BlockPos best = null;
 
-		for (int x = -8; x <= 8; x++) {
+		for (int x = -SAND_SEARCH; x <= SAND_SEARCH; x++) {
 			for (int y = -3; y <= 3; y++) {
-				for (int z = -8; z <= 8; z++) {
+				for (int z = -SAND_SEARCH; z <= SAND_SEARCH; z++) {
 					BlockPos pos = here.offset(x, y, z);
 
 					if (this.isSand(level, pos) && level.getBlockState(pos.above()).getCollisionShape(level, pos.above()).isEmpty()
@@ -514,14 +555,14 @@ public class SandWurm extends Monster {
 		return dx * dx + dz * dz;
 	}
 
-	/** It eats rabbits, and players who are not in creative or spectator mode. */
+	/** It eats rabbits, and players who are not in creative or spectator mode or burrowed. */
 	private boolean canHunt(LivingEntity entity) {
 		if (!entity.isAlive() || this.level().getDifficulty() == Difficulty.PEACEFUL) {
 			return false;
 		}
 
 		if (entity instanceof Player player) {
-			return !player.isCreative() && !player.isSpectator();
+			return !player.isCreative() && !player.isSpectator() && !Burrowing.isBurrowed(player);
 		}
 
 		return entity instanceof Rabbit;

@@ -10,4 +10,6 @@ public class SandWurmRenderState extends LivingEntityRenderState {
 	public float stateTime;
 	/** Upward tilt in radians, so it points the way it is jumping. */
 	public float tilt;
+	/** True while diving after crawling onto the sand, which starts level instead of nose down. */
+	public boolean fromCrawl;
 }

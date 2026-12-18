@@ -27,6 +27,7 @@ public class SandWurmRenderer extends MobRenderer<SandWurm, SandWurmRenderState,
 		state.wurmState = wurm.getState();
 		state.stateTime = wurm.getStateTicks() + partialTick;
 		state.tilt = 0.0f;
+		state.fromCrawl = wurm.isDivingFromCrawl();
 
 		if (state.wurmState == SandWurm.State.LEAPING) {
 			double dx = wurm.getX() - wurm.xOld;
