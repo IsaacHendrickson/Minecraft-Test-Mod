@@ -75,8 +75,8 @@ public class SandWurm extends Monster {
 	public static final int DIG_TIME = 10;
 	/** How long it waits underground between attacks, in ticks. */
 	private static final int LEAP_COOLDOWN = 40;
-	/** How fast it crawls over solid ground, as a share of its normal speed. */
-	private static final double CRAWL_SPEED = 0.4;
+	/** How fast it crawls over solid ground. 0.7 is about 1 block a second; small changes matter a lot. */
+	private static final double CRAWL_SPEED = 0.7;
 	/** How far it looks for sand to crawl back to, in blocks. */
 	private static final int SAND_SEARCH = 12;
 	/** How long it crawls without getting there before it gives up and hops, in ticks. */
