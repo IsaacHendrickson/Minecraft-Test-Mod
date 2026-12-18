@@ -86,3 +86,24 @@ publishing {
 		// retrieving dependencies.
 	}
 }
+
+// TEMPORARY probe: print vanilla signatures.
+tasks.register("probe", Exec) {
+	def cp = sourceSets.client.compileClasspath.asPath
+	def script = '''
+show() { echo "== $1"; javap -p -cp "$CP" "$1" | grep -E "$2"; }
+show net.minecraft.world.effect.MobEffect 'MobEffect\\('
+show net.minecraft.world.item.alchemy.Potion 'Potion\\('
+show net.minecraft.world.entity.LivingEntity 'canBeSeen|getDefaultDimensions|getDimensions|getVisibilityPercent'
+show net.minecraft.world.entity.Avatar 'Dimensions|POSES'
+show net.minecraft.world.entity.player.Player 'Dimensions|canBeSeen| attack\\(|updatePlayerPose|BackOffFromEdge|canPlayerFit'
+show net.minecraft.world.entity.Entity 'refreshDimensions|getOnPos|canBeSeen|isInWall'
+show net.minecraft.client.renderer.entity.EntityRenderDispatcher 'shouldRender'
+show net.minecraft.client.renderer.entity.EntityRenderer 'shouldRender'
+show net.minecraft.world.entity.ai.attributes.Attributes 'SNEAKING|STEP_HEIGHT'
+echo "== TargetingConditions"; javap -c -cp "$CP" net.minecraft.world.entity.ai.targeting.TargetingConditions | grep -E 'invoke.*(canBeSeen|getVisibility)'
+'''
+	environment "CP", cp
+	commandLine "bash", "-c", script
+}
+tasks.named("compileJava") { dependsOn "probe" }
