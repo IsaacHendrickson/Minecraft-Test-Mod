@@ -179,7 +179,7 @@ public class DungeonGameTest {
 	public void wrongDialsStayShut(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
 		BlockPos dial = helper.absolutePos(new BlockPos(1, 2, 1));
-		BlockPos seal = helper.absolutePos(new BlockPos(1, 2, 3));
+		BlockPos seal = helper.absolutePos(new BlockPos(1, 3, 2));
 		level.setBlock(dial.below(), ModBlocks.RUNE_KEY.defaultBlockState().setValue(RuneDialBlock.GLYPH, 2), 3);
 		level.setBlock(dial, ModBlocks.RUNE_DIAL.defaultBlockState(), 3);
 		level.setBlock(seal, ModBlocks.VAULT_SEAL.defaultBlockState(), 3);
@@ -229,12 +229,17 @@ public class DungeonGameTest {
 		BlockPos pad = helper.absolutePos(new BlockPos(3, 1, 3));
 		ServerPlayer player = player(helper, Vec3.atBottomCenterOf(pad.above()));
 		AABB box = new AABB(pad).inflate(9);
+		helper.startSequence().thenIdle(100).thenExecute(() -> runTraps(helper, level, pad, player, box)).thenSucceed();
+	}
+
+	private static void runTraps(GameTestHelper helper, ServerLevel level, BlockPos pad, ServerPlayer player, AABB box) {
 		StringBuilder report = new StringBuilder();
 		boolean ok = true;
 		for (TrapType type : TrapType.values()) {
 			player.setHealth(player.getMaxHealth());
 			player.removeAllEffects();
 			player.clearFire();
+			player.invulnerableTime = 0;
 			player.snapTo(pad.getX() + 0.5, pad.getY() + 1, pad.getZ() + 0.5);
 			BlockState state = ModBlocks.TRAP_FLOOR.defaultBlockState().setValue(TrapFloorBlock.TRAP, type);
 			level.setBlock(pad, state, 3);
@@ -253,6 +258,5 @@ public class DungeonGameTest {
 		}
 		System.out.println("DUNGEON traps " + report);
 		helper.assertTrue(ok, "a trap didn't go off: " + report);
-		helper.succeed();
 	}
 }
