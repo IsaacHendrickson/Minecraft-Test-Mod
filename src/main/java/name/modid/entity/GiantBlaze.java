@@ -23,7 +23,6 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Blaze;
 import net.minecraft.world.entity.projectile.hurtingprojectile.SmallFireball;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -142,9 +141,9 @@ public class GiantBlaze extends Blaze {
 		this.ringLoaded = true;
 		String tag = this.ringTag();
 		this.ring.addAll(level.getEntitiesOfClass(Blaze.class, this.getBoundingBox().inflate(16.0),
-				blaze -> blaze != this && blaze.getTags().contains(tag)));
+				blaze -> blaze != this && blaze.entityTags().contains(tag)));
 
-		if (!this.getTags().contains(SUMMONED_TAG)) {
+		if (!this.entityTags().contains(SUMMONED_TAG)) {
 			this.addTag(SUMMONED_TAG);
 
 			for (int i = this.ring.size(); i < RING_SIZE; i++) {
@@ -323,11 +322,5 @@ public class GiantBlaze extends Blaze {
 	@Override
 	protected float getSoundVolume() {
 		return 3.0f;
-	}
-
-	@Override
-	public AABB getBoundingBoxForCulling() {
-		// Keep drawing it while only its ring is on screen.
-		return super.getBoundingBoxForCulling().inflate(RING_GAP + 1.0);
 	}
 }
