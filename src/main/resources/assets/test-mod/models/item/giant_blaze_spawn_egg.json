@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "test-mod:item/giant_blaze_spawn_egg"
+  }
+}
