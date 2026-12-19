@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "id": "test-mod-gametest",
+  "version": "1.0.0",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-gametest": ["name.modid.test.GiantBlazeGameTest"]
+  }
+}

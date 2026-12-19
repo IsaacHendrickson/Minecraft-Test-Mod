@@ -21,6 +21,8 @@ public final class ModItems {
 	public static final Item WURM_SCALE = register("wurm_scale", Item::new, new Item.Properties());
 	public static final Item SAND_WURM_SPAWN_EGG = register("sand_wurm_spawn_egg", SpawnEggItem::new,
 			new Item.Properties().spawns(ModEntities.SAND_WURM));
+	public static final Item GIANT_BLAZE_SPAWN_EGG = register("giant_blaze_spawn_egg", SpawnEggItem::new,
+			new Item.Properties().spawns(ModEntities.GIANT_BLAZE));
 	/** Meat a sand wurm will stop to eat. The list is in data/test-mod/tags/item/wurm_bait.json. */
 	public static final TagKey<Item> WURM_BAIT = TagKey.create(Registries.ITEM, TestMod.id("wurm_bait"));
 
@@ -40,6 +42,9 @@ public final class ModItems {
 					tab.accept(WURM_SCALE);
 				});
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.SPAWN_EGGS)
-				.register(tab -> tab.accept(SAND_WURM_SPAWN_EGG));
+				.register(tab -> {
+					tab.accept(SAND_WURM_SPAWN_EGG);
+					tab.accept(GIANT_BLAZE_SPAWN_EGG);
+				});
 	}
 }

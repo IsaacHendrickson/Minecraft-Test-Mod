@@ -3,6 +3,8 @@
   "item.test-mod.wurm_scale": "Wurm Scale",
   "item.test-mod.sand_wurm_spawn_egg": "Sand Wurm Spawn Egg",
   "entity.test-mod.sand_wurm": "Sand Wurm",
+  "item.test-mod.giant_blaze_spawn_egg": "Giant Blaze Spawn Egg",
+  "entity.test-mod.giant_blaze": "Giant Blaze",
   "effect.test-mod.burrowing": "Burrowing",
   "item.minecraft.potion.effect.burrowing": "Potion of Burrowing",
   "item.minecraft.splash_potion.effect.burrowing": "Splash Potion of Burrowing",

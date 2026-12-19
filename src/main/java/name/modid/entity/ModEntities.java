@@ -28,6 +28,20 @@ public final class ModEntities {
 					.clientTrackingRange(8)
 					.build(SAND_WURM_KEY));
 
+	public static final ResourceKey<EntityType<?>> GIANT_BLAZE_KEY =
+			ResourceKey.create(Registries.ENTITY_TYPE, TestMod.id("giant_blaze"));
+
+	public static final EntityType<GiantBlaze> GIANT_BLAZE = Registry.register(
+			BuiltInRegistries.ENTITY_TYPE,
+			GIANT_BLAZE_KEY,
+			FabricEntityType.Builder.createMob(GiantBlaze::new, MobCategory.MONSTER, mob -> mob
+							.defaultAttributes(GiantBlaze::createAttributes))
+					.sized(1.0f, 1.0f)
+					.eyeHeight(0.5f)
+					.fireImmune()
+					.clientTrackingRange(10)
+					.build(GIANT_BLAZE_KEY));
+
 	private ModEntities() {
 	}
 
