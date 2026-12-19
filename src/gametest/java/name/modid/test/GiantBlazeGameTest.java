@@ -30,7 +30,7 @@ public class GiantBlazeGameTest {
 			System.out.println("GBT ring=" + boss.getRing().size() + " alive=" + boss.isAlive());
 			for (Blaze b : boss.getRing()) {
 				System.out.println("GBT  blaze dist=" + Math.sqrt(b.distanceToSqr(boss.getX(), b.getY(), boss.getZ()))
-						+ " dy=" + (b.getY() - boss.getY()) + " tags=" + b.getTags());
+						+ " dy=" + (b.getY() - boss.getY()) + " tags=" + b.entityTags());
 			}
 			helper.assertTrue(boss.getRing().size() == GiantBlaze.RING_SIZE, "ring size " + boss.getRing().size());
 			double x0 = boss.getRing().get(0).getX();
@@ -43,8 +43,7 @@ public class GiantBlazeGameTest {
 			for (Blaze b : boss.getRing()) {
 				b.kill(level);
 			}
-		}).thenIdle(5).thenExecute(() -> {
-			boss.invulnerableTime = 0;
+		}).thenIdle(12).thenExecute(() -> {
 			float before = boss.getHealth();
 			boss.hurtServer(level, level.damageSources().generic(), 10.0f);
 			System.out.println("GBT open hit took " + (before - boss.getHealth()) + " ring=" + boss.getRing().size());
