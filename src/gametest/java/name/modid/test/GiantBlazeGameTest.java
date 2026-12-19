@@ -53,6 +53,14 @@ public class GiantBlazeGameTest {
 			dummy.snapTo(boss.getX() + 6, boss.getY(), boss.getZ(), 0, 0);
 			level.addFreshEntity(dummy);
 			System.out.println("GBT angry=" + boss.isAngry());
+			int[] most = {0};
+			helper.onEachTick(() -> {
+				int n = level.getEntitiesOfClass(SmallFireball.class, new AABB(boss.blockPosition()).inflate(40)).size();
+				if (n > most[0]) {
+					most[0] = n;
+					System.out.println("GBT fireballs now " + n + " at tick " + helper.getTick());
+				}
+			});
 		}).thenIdle(170).thenExecute(() -> {
 			int fireballs = level.getEntitiesOfClass(SmallFireball.class, new AABB(boss.blockPosition()).inflate(40)).size();
 			System.out.println("GBT fireballs=" + fireballs + " target=" + boss.getTarget());
