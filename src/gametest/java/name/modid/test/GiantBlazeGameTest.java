@@ -25,11 +25,15 @@ public class GiantBlazeGameTest {
 		level.addFreshEntity(boss);
 		System.out.println("GBT size=" + boss.getBbWidth() + "x" + boss.getBbHeight() + " eye=" + boss.getEyeHeight());
 		int[] fireballs = {0};
+		net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents.ENTITY_LOAD.register((entity, world) -> {
+			if (entity instanceof LargeFireball) {
+				fireballs[0]++;
+				System.out.println("GBT large fireball spawned at dy=" + (entity.getY() - boss.getY()) + " tick " + helper.getTick());
+			}
+		});
 		helper.onEachTick(() -> {
-			int n = level.getEntitiesOfClass(LargeFireball.class, new AABB(at).inflate(40)).size();
-			if (n > fireballs[0]) {
-				fireballs[0] = n;
-				System.out.println("GBT large fireballs " + n + " at tick " + helper.getTick());
+			if (boss.getTarget() != null && helper.getTick() % 20 == 0) {
+				System.out.println("GBT sight=" + boss.hasLineOfSight(boss.getTarget()) + " boss y=" + boss.getY() + " target y=" + boss.getTarget().getY());
 			}
 		});
 
