@@ -47,7 +47,7 @@ public class GiantBlazeGameTest {
 			helper.assertTrue(first.getHealth() == hp, "ring blaze suffocated");
 			Zombie target = EntityTypes.ZOMBIE.create(level, EntitySpawnReason.MOB_SUMMONED);
 			target.snapTo(boss.getX() + 12, boss.getY(), boss.getZ(), 0, 0);
-			target.setInvulnerable(true);
+			helper.onEachTick(() -> target.setHealth(target.getMaxHealth()));
 			level.addFreshEntity(target);
 			boss.setTarget(target);
 		}).thenIdle(200).thenExecute(() -> {
