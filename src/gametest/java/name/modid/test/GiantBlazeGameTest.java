@@ -50,7 +50,12 @@ public class GiantBlazeGameTest {
 			System.out.println("GBT ring blaze in wall took " + (hp - first.getHealth()));
 			helper.assertTrue(first.getHealth() == hp, "ring blaze suffocated");
 			Zombie target = EntityTypes.ZOMBIE.create(level, EntitySpawnReason.MOB_SUMMONED);
-			target.snapTo(boss.getX() + 6, boss.getY(), boss.getZ(), 0, 0);
+			// High above the test arena, whose walls block the boss's view.
+			boss.snapTo(boss.getX(), boss.getY() + 80, boss.getZ(), 0, 0);
+			boss.setNoAi(false);
+			target.snapTo(boss.getX() + 10, boss.getY(), boss.getZ(), 0, 0);
+			target.setNoGravity(true);
+			target.setNoAi(true);
 			helper.onEachTick(() -> target.setHealth(target.getMaxHealth()));
 			level.addFreshEntity(target);
 			boss.setTarget(target);
