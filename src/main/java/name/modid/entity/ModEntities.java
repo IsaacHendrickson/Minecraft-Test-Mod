@@ -36,8 +36,8 @@ public final class ModEntities {
 			GIANT_BLAZE_KEY,
 			FabricEntityType.Builder.createMob(GiantBlaze::new, MobCategory.MONSTER, mob -> mob
 							.defaultAttributes(GiantBlaze::createAttributes))
-					.sized(1.0f, 1.0f)
-					.eyeHeight(0.5f)
+					.sized(GiantBlaze.WIDTH, GiantBlaze.HEIGHT)
+					.eyeHeight(GiantBlaze.HEIGHT - GiantBlaze.WIDTH * 0.5f)
 					.fireImmune()
 					.clientTrackingRange(10)
 					.build(GIANT_BLAZE_KEY));
@@ -47,5 +47,6 @@ public final class ModEntities {
 
 	public static void initialize() {
 		// Calling this loads the class, which registers everything above.
+		GiantBlaze.initialize();
 	}
 }

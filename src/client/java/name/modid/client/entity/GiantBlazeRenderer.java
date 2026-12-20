@@ -15,12 +15,18 @@ public class GiantBlazeRenderer extends MobRenderer<GiantBlaze, LivingEntityRend
 	private static final Identifier TEXTURE = TestMod.id("textures/entity/giant_blaze.png");
 
 	public GiantBlazeRenderer(EntityRendererProvider.Context context) {
-		super(context, new GiantBlazeModel(context.bakeLayer(LAYER)), 1.2f);
+		super(context, new GiantBlazeModel(context.bakeLayer(LAYER)), 1.5f);
 	}
 
 	@Override
 	public LivingEntityRenderState createRenderState() {
 		return new LivingEntityRenderState();
+	}
+
+	@Override
+	public void extractRenderState(GiantBlaze entity, LivingEntityRenderState state, float partialTick) {
+		super.extractRenderState(entity, state, partialTick);
+		state.scale = GiantBlazeModel.SCALE;
 	}
 
 	@Override
