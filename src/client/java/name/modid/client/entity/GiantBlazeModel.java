@@ -9,11 +9,14 @@ import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.util.Mth;
 
+import name.modid.entity.GiantBlaze;
+
 /**
- * Just a blaze's head, with no rods: the real blazes circling it take their place.
- * The entity's scale attribute makes it three times this size.
+ * Just a blaze's head, with no rods: the real blazes circling it take their place,
+ * and its body is a column of smoke particles. The renderer draws it SCALE times this size.
  */
 public class GiantBlazeModel extends EntityModel<LivingEntityRenderState> {
+	public static final float SCALE = 3.0f;
 	private final ModelPart head;
 
 	public GiantBlazeModel(ModelPart root) {
@@ -23,10 +26,12 @@ public class GiantBlazeModel extends EntityModel<LivingEntityRenderState> {
 
 	public static LayerDefinition createLayer() {
 		MeshDefinition mesh = new MeshDefinition();
-		// y = 24 is the bottom of the hitbox, and the head fills the whole 1-block box.
+		// y = 24 is the bottom of the hitbox, and smaller numbers are higher up.
+		// The head sits at the very top of the hitbox; the smoky body fills the space under it.
+		float headMiddle = GiantBlaze.HEIGHT / SCALE * 16.0f - 8.0f;
 		mesh.getRoot().addOrReplaceChild("head",
 				CubeListBuilder.create().texOffs(0, 0).addBox(-8, -8, -8, 16, 16, 16),
-				PartPose.offset(0, 16, 0));
+				PartPose.offset(0, 24.0f - headMiddle, 0));
 		return LayerDefinition.create(mesh, 64, 32);
 	}
 
