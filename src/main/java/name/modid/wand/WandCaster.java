@@ -46,7 +46,7 @@ public final class WandCaster {
 	private static final double RANGE = 24.0;
 	private static final double BLINK_RANGE = 16.0;
 	private static final double QUAKE_RANGE = 10.0;
-	private static final float BLAST_POWER = 2.0f;
+	private static final float BLAST_POWER = 1.5f;
 	private static final int FROST_TICKS = 5 * 20;
 	/** What each level of a secondary effect adds. */
 	private static final float POWER_PER_LEVEL = 0.25f;

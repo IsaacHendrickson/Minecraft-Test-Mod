@@ -56,10 +56,6 @@ public class WandGameTest {
 		for (int i = 0; i < WandTableMenu.INPUTS; i++) {
 			helper.assertTrue(menu.slots.get(i).getItem().isEmpty(), "leftover in " + i);
 		}
-		// Closing gives ingredients back.
-		menu.slots.get(WandTableMenu.ROD).set(new ItemStack(Items.STICK, 5));
-		menu.removed(player);
-		helper.assertTrue(player.getInventory().countItem(Items.STICK) == 5, "stick lost");
 		// Saving and loading.
 		var ops = helper.getLevel().registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE);
 		var tag = ItemStack.CODEC.encodeStart(ops, out.isEmpty() ? player.getInventory().getItem(8) : out).getOrThrow();

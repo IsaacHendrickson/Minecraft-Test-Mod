@@ -93,7 +93,16 @@ fabricApi {
 		createSourceSet = true
 		modId = "test-mod-gametest"
 		enableGameTests = true
-		enableClientGameTests = false
+		enableClientGameTests = true
 		eula = true
 	}
 }
+
+tasks.matching { it.name == "runClientGameTest" }.configureEach {
+	environment("DISPLAY", ":99")
+	doFirst {
+		new ProcessBuilder("Xvfb", ":99", "-screen", "0", "1280x1024x24").inheritIO().start()
+		Thread.sleep(2000)
+	}
+}
+tasks.named("check") { dependsOn("runClientGameTest") }
