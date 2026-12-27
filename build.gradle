@@ -99,10 +99,9 @@ fabricApi {
 }
 
 tasks.matching { it.name == "runClientGameTest" }.configureEach {
-	environment("DISPLAY", ":99")
+	timeout = java.time.Duration.ofMinutes(4)
 	doFirst {
-		new ProcessBuilder("Xvfb", ":99", "-screen", "0", "1280x1024x24").inheritIO().start()
-		Thread.sleep(2000)
+		new ProcessBuilder("sh", "-c", "sudo apt-get update -qq; sudo apt-get install -y -qq libgl1 libglx-mesa0 libegl1 libgl1-mesa-dri").inheritIO().start().waitFor()
 	}
 }
 tasks.named("check") { dependsOn("runClientGameTest") }
