@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "a": "minecraft:amethyst_shard",
+    "g": "minecraft:gold_ingot",
+    "b": "minecraft:book",
+    "p": "#minecraft:planks"
+  },
+  "pattern": [
+    "aba",
+    "gpg",
+    "ppp"
+  ],
+  "result": {
+    "id": "test-mod:wand_table"
+  }
+}
