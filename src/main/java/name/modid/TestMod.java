@@ -8,6 +8,8 @@ import name.modid.block.ModBlocks;
 import name.modid.effect.Burrowing;
 import name.modid.entity.ModEntities;
 import name.modid.item.ModItems;
+import name.modid.wand.WandEffects;
+import name.modid.wand.WandTableMenu;
 import name.modid.world.ModFeatures;
 
 import org.slf4j.Logger;
@@ -28,8 +30,10 @@ public class TestMod implements ModInitializer {
 		// Proceed with mild caution.
 
 		ModEntities.initialize();
+		WandEffects.initialize();
 		ModItems.initialize();
 		ModBlocks.initialize();
+		WandTableMenu.initialize();
 		ModFeatures.initialize();
 		Burrowing.initialize();
 

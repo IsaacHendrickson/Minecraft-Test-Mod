@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "test-mod:block/wand_table_top",
+    "side": "test-mod:block/wand_table_side",
+    "bottom": "minecraft:block/dark_oak_planks"
+  }
+}

@@ -10,15 +10,17 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 
 import name.modid.TestMod;
+import name.modid.wand.WandTableBlock;
 
 /**
- * Blocks used by the spawner dungeons.
+ * The mod's blocks: the wand table, and the blocks used by the spawner dungeons.
  *
  * <p>Reinforced stone is what the dungeon walls, floors and ceilings are made of. It takes a very long
  * time to mine (see {@link #REINFORCED_HARDNESS}) and needs a diamond pickaxe, so digging around the
@@ -53,6 +55,11 @@ public final class ModBlocks {
 
 	/** A pressure trap that looks almost like the floor around it. */
 	public static final Block TRAP_FLOOR = register("trap_floor", TrapFloorBlock::new, puzzle());
+
+	/** Crafts wands. See name.modid.wand. */
+	public static final Block WAND_TABLE = register("wand_table", WandTableBlock::new, BlockBehaviour.Properties.of()
+			.strength(2.5f)
+			.sound(BlockSoundSets.WOOD));
 
 	private ModBlocks() {
 	}
@@ -92,6 +99,7 @@ public final class ModBlocks {
 			tab.accept(CHISELED_REINFORCED_STONE);
 		});
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS).register(tab -> {
+			tab.accept(WAND_TABLE);
 			tab.accept(VAULT_SEAL);
 			tab.accept(RUNE_KEY);
 			tab.accept(RUNE_TILE);
